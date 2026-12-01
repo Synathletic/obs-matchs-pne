@@ -65,7 +65,17 @@ function messageErreur(err) {
   return "Une erreur est survenue. Réessaie, et préviens Alexandre GERBER si elle persiste.";
 }
 /* Fenêtre d'observation : du vendredi 00h00 au lundi 12h00 (heure du Bénin, UTC+1, sans heure d'été) */
+let MODE_FENETRE = "auto"; // auto (week-end) | ouvert | ferme : réglé par le staff
+async function chargerModeFenetre() {
+  try {
+    const { data } = await sb.from("infos").select("contenu").eq("cle", "fenetre_obs").maybeSingle();
+    const c = data && String(data.contenu || "").trim();
+    MODE_FENETRE = c === "ouvert" || c === "ferme" ? c : "auto";
+  } catch (e) { MODE_FENETRE = "auto"; }
+}
 function fenetreObs(now = new Date()) {
+  if (MODE_FENETRE === "ouvert") return true;
+  if (MODE_FENETRE === "ferme") return false;
   const b = new Date(now.getTime() + 3600000);
   const j = b.getUTCDay(), h = b.getUTCHours();
   return j === 5 || j === 6 || j === 0 || (j === 1 && h < 12);
@@ -304,7 +314,7 @@ function ecranAccueil(profil) {
     el("section", { class: "carte" }, [
       el("h2", { text: "Mes observations" }),
       el("div", { class: "grille" }, [
-        tuile("Nouvelle observation", (estStaff || fenetreObs()) ? "jusqu'au lundi 12h00" : "fermée jusqu'à vendredi", () => ecranNouvelle(profil)),
+        tuile("Nouvelle observation", (estStaff || fenetreObs()) ? "jusqu'au lundi 12h00" : "fermée jusqu'à vendredi", async () => { await chargerModeFenetre(); ecranNouvelle(profil); }),
         tuile("Mes désignations", "validées", () => ecranMesObservations(profil))
       ])
     ]),
@@ -320,7 +330,8 @@ function ecranAccueil(profil) {
       el("div", { class: "grille" }, [
         tuile("Joueurs identifiés", "classement et détail", () => ecranBase(profil)),
         tuile("Matchs observés", "par date", () => ecranMatchs(profil)),
-        tuile("Observateurs", "comptes et rôles", () => ecranObservateurs(profil))
+        tuile("Observateurs", "comptes et rôles", () => ecranObservateurs(profil)),
+        tuile("Ouverture des observations", MODE_FENETRE === "ouvert" ? "forcée : ouvert" : MODE_FENETRE === "ferme" ? "forcée : fermé" : "automatique (week-end)", () => ecranFenetre(profil))
       ])
     ]) : null,
     signature()
@@ -457,6 +468,7 @@ function ecranNouvelle(profil) {
       if (vus.has(cle)) return afficherMessage("Le joueur n°" + n + " de " + nomClub(Number(j.club)) + " est indiqué deux fois.", "erreur");
       vus.add(cle);
     }
+    await chargerModeFenetre();
     if (profil.role !== "staff" && !fenetreObs()) return afficherMessage(messageErreur(new Error("Observations fermées")), "erreur");
     if (!confirm((f.joueurs.length ? "Valider " + f.joueurs.length + " joueur(s)" : "Valider ce match SANS aucun joueur désigné (0 joueur)") + " pour " + nomClub(Number(f.dom)) + " – " + nomClub(Number(f.ext)) + " ?\n\nAprès validation, tu ne pourras plus modifier ni supprimer ces désignations.")) return;
     boutonEnvoi.disabled = true;
@@ -755,6 +767,29 @@ async function ecranClubs(profil) {
   racine.replaceChildren(barreTitre("Clubs", () => ecranAccueil(profil)), el("section", { class: "carte" }, [formAjout]), carte);
 }
 
+/* ---------- Staff : interrupteur d'ouverture des observations ---------- */
+async function ecranFenetre(profil) {
+  const retour = () => ecranAccueil(profil);
+  racine.replaceChildren(barreTitre("Ouverture des observations", retour), el("p", { class: "chargement", text: "Chargement…" }));
+  await chargerModeFenetre();
+  const zone = el("section", { class: "carte" });
+  function bouton(texte, mode) {
+    return el("button", { class: "btn" + (MODE_FENETRE === mode ? "" : " btn-secondaire"), type: "button", text: (MODE_FENETRE === mode ? "✓ " : "") + texte, onclick: async () => {
+      const { error } = await sb.from("infos").upsert({ cle: "fenetre_obs", titre: "Ouverture des observations", contenu: mode, maj: new Date().toISOString() }, { onConflict: "cle" });
+      if (error) return afficherMessage(messageErreur(error), "erreur");
+      MODE_FENETRE = mode; afficherMessage("Enregistré.", "succes"); dessiner();
+    } });
+  }
+  function dessiner() {
+    const etat = MODE_FENETRE === "ouvert" ? "OUVERTES (forcé)" : MODE_FENETRE === "ferme" ? "FERMÉES (forcé)" : "AUTOMATIQUE : " + (fenetreObs() ? "ouvertes" : "fermées") + " en ce moment";
+    zone.replaceChildren(el("h2", { text: "État : " + etat }),
+      el("p", { class: "petit", text: "Automatique = ouvert du vendredi 00h00 au lundi 12h00 (heure du Bénin). Pour une journée jouée en semaine : « Ouvrir ». Pour bloquer tout de suite : « Fermer ». Pense à remettre « Automatique » ensuite. Le staff peut toujours observer." }),
+      bouton("Ouvrir maintenant", "ouvert"), bouton("Fermer maintenant", "ferme"), bouton("Automatique (week-end)", "auto"));
+  }
+  dessiner();
+  racine.replaceChildren(barreTitre("Ouverture des observations", retour), zone, signature());
+}
+
 /* ---------- Ligue 1 : informations complémentaires ---------- */
 function paragraphes(texte) {
   const bloc = el("div", { class: "texte-info" });
@@ -897,6 +932,7 @@ async function demarrer() {
     if (!session) { boutonDeconnexion.classList.add("cache"); return ecranAuth(); }
     boutonDeconnexion.classList.remove("cache");
     await chargerClubs();
+    await chargerModeFenetre();
     const profil = await chargerProfil(session.user.id);
     if (!profil.consentement_at || !profil.nom || !profil.fonction) return ecranConsentement(profil);
     const permis = champsAutorises(profil);
