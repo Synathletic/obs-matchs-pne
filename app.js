@@ -57,10 +57,18 @@ function messageErreur(err) {
   const m = (err && err.message ? err.message : "").toLowerCase();
   if (erreurReseau(err)) return "Pas de connexion internet. Ta saisie est gardée : réessaie dès que le réseau revient.";
   if (m.includes("invalid login")) return "Identifiant ou mot de passe incorrect.";
+  if (m.includes("observations fermées")) return "Les observations sont fermées : elles rouvrent le vendredi de la prochaine journée de championnat et se terminent le lundi à 12h00.";
+  if (m.includes("observations_zero")) return "Mise à jour de la base nécessaire pour valider 0 joueur : préviens Alexandre GERBER.";
   if (m.includes("maximum 5")) return "Maximum 5 joueurs par match pour un même observateur.";
   if (m.includes("duplicate") || m.includes("unique")) return "Ce joueur (club et numéro) est déjà identifié par toi pour ce match.";
   if (m.includes("rate limit")) return "Trop de tentatives. Patiente quelques minutes.";
   return "Une erreur est survenue. Réessaie, et préviens Alexandre GERBER si elle persiste.";
+}
+/* Fenêtre d'observation : du vendredi 00h00 au lundi 12h00 (heure du Bénin, UTC+1, sans heure d'été) */
+function fenetreObs(now = new Date()) {
+  const b = new Date(now.getTime() + 3600000);
+  const j = b.getUTCDay(), h = b.getUTCHours();
+  return j === 5 || j === 6 || j === 0 || (j === 1 && h < 12);
 }
 function lire(cle, defaut) { try { const v = JSON.parse(localStorage.getItem(cle)); return v === null || v === undefined ? defaut : v; } catch (e) { return defaut; } }
 function ecrire(cle, v) { try { localStorage.setItem(cle, JSON.stringify(v)); } catch (e) { /* sans importance */ } }
@@ -146,7 +154,7 @@ function ecranPourquoi(retour) {
     h("Pourquoi cette application ?"),
     p("Permettre aux entraîneurs, sélectionneurs, membres de la DTN et Conseillers Techniques Régionaux d'identifier et de mettre en lumière les joueurs les plus performants de chaque rencontre."),
     h("Comment ça fonctionne ?"),
-    el("ul", {}, ["Sélectionnez le match auquel vous avez assisté.", "Identifiez jusqu'à 5 joueurs qui vous ont particulièrement marqué.", "Renseignez leur numéro de maillot et leurs critères d'évaluation.", "Validez et transmettez vos observations."].map((t) => el("li", { text: t }))),
+    el("ul", {}, ["Sélectionnez le match auquel vous avez assisté.", "Identifiez de 0 à 5 joueurs qui vous ont particulièrement marqué.", "Renseignez leur numéro de maillot et leurs critères d'évaluation.", "Validez et transmettez vos observations."].map((t) => el("li", { text: t }))),
     p("Chaque observateur apporte son propre regard et contribue à enrichir une base de données nationale."),
     h("À quoi ça va servir ?"),
     p("Centraliser les observations des matchs afin de constituer un véritable vivier de joueurs à potentiel pour les sélections nationales et le Programme National Élite (U23, U20, U17 et U15)."),
@@ -166,7 +174,8 @@ function ecranAuth() {
     el("input", { id: "mdp", type: "password", autocomplete: "current-password", required: "" }),
     el("button", { class: "btn", type: "submit", text: "Me connecter" }),
     el("button", { class: "btn btn-secondaire", type: "button", text: "Mot de passe oublié ?", onclick: () => motDePasseOublie(form) }),
-    el("button", { class: "btn btn-secondaire", type: "button", text: "Pourquoi cette application ?", onclick: () => ecranPourquoi(() => ecranAuth()) })
+    el("button", { class: "btn btn-secondaire", type: "button", text: "Pourquoi cette application ?", onclick: () => ecranPourquoi(() => ecranAuth()) }),
+    el("button", { class: "btn btn-secondaire", type: "button", text: "Le saviez-vous ?", onclick: () => ecranSaviez(null) })
   ]);
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -184,6 +193,7 @@ function ecranAuth() {
     } catch (err) { afficherMessage(messageErreur(err), "erreur"); bouton.disabled = false; }
   });
   racine.append(el("section", { class: "carte" }, [
+    el("div", { class: "nom-appli", text: "Foot In Bénin" }),
     el("img", { src: "logo-connexion.png", alt: "Logo Ligue 1 : guépard et ballon", class: "logo-connexion" }),
     el("h1", { text: "Bienvenue" }),
     el("p", { class: "petit", text: "Outil d'identification des meilleurs joueurs des matchs de championnat, pour le Programme National Élite et la Sélection nationale U23 de football du Bénin." }),
@@ -285,7 +295,7 @@ function ecranAccueil(profil) {
       el("h1", { text: "Bonjour " + (profil.nom || "") }),
       el("button", { class: "btn btn-secondaire", type: "button", text: "Championnat : " + (CHAMP ? CHAMP.nom : "") + " · changer", onclick: () => ecranChampionnats(profil) }),
       el("span", { class: "badge" + (estStaff ? " badge-staff" : ""), text: estStaff ? "Staff du programme" : (profil.fonction || "Observateur") }),
-      el("p", { class: "petit", text: estStaff ? " Consulte la base des joueurs identifiés après chaque match." : " Après un match, désigne les joueurs qui t'ont marqué (5 au maximum)." })
+      el("p", { class: "petit", text: estStaff ? " Consulte la base des joueurs identifiés après chaque match." : " Après un match, désigne les joueurs qui t'ont marqué (de 0 à 5 joueurs)." })
     ]),
     el("section", { class: "carte" }, [
       el("h2", { text: "Pourquoi cette application ?" }),
@@ -294,7 +304,7 @@ function ecranAccueil(profil) {
     el("section", { class: "carte" }, [
       el("h2", { text: "Mes observations" }),
       el("div", { class: "grille" }, [
-        tuile("Nouvelle observation", "après un match", () => ecranNouvelle(profil)),
+        tuile("Nouvelle observation", (estStaff || fenetreObs()) ? "jusqu'au lundi 12h00" : "fermée jusqu'à vendredi", () => ecranNouvelle(profil)),
         tuile("Mes désignations", "validées", () => ecranMesObservations(profil))
       ])
     ]),
@@ -310,8 +320,7 @@ function ecranAccueil(profil) {
       el("div", { class: "grille" }, [
         tuile("Joueurs identifiés", "classement et détail", () => ecranBase(profil)),
         tuile("Matchs observés", "par date", () => ecranMatchs(profil)),
-        tuile("Observateurs", "comptes et rôles", () => ecranObservateurs(profil)),
-        tuile("Clubs", "liste modifiable", () => ecranClubs(profil))
+        tuile("Observateurs", "comptes et rôles", () => ecranObservateurs(profil))
       ])
     ]) : null,
     signature()
@@ -321,6 +330,13 @@ function ecranAccueil(profil) {
 /* ---------- Nouvelle observation ---------- */
 function ecranNouvelle(profil) {
   racine.replaceChildren();
+  if (profil.role !== "staff" && !fenetreObs()) {
+    racine.append(barreTitre("Nouvelle observation", () => ecranAccueil(profil)), el("section", { class: "carte" }, [
+      el("h2", { text: "🔒 Observations fermées" }),
+      el("p", { text: "Les observations se valident du vendredi jusqu'au lundi à midi (12h00), le lendemain du week-end de championnat." }),
+      el("p", { class: "petit", text: "L'accès rouvrira à la prochaine journée de championnat (vendredi). Merci de ta patience." })]), signature());
+    return;
+  }
   const brouillon = lire(CLE_BROUILLON, null);
   const reprise = brouillon && brouillon.uid === profil.id ? brouillon : null;
 
@@ -330,7 +346,7 @@ function ecranNouvelle(profil) {
   else if (profil.club_id && profil.fonction === "Coach de club") selDom.value = String(profil.club_id);
   const zoneJoueurs = el("div", { id: "joueurs" });
   const boutonAjout = el("button", { class: "btn btn-secondaire", type: "button", text: "+ Ajouter un joueur" });
-  const boutonEnvoi = el("button", { class: "btn", type: "submit", text: "Valider mes désignations" });
+  const boutonEnvoi = el("button", { class: "btn", type: "submit", text: "Valider mon observation" });
 
   function clubsDuMatch() {
     return [selDom.value, selExt.value].filter(Boolean);
@@ -407,10 +423,11 @@ function ecranNouvelle(profil) {
   const form = el("form", { novalidate: "" }, [
     el("label", { for: "dom", text: "Équipe 1 (à domicile)" }), selDom,
     el("label", { for: "ext", text: "Équipe 2 (à l'extérieur)" }), selExt,
-    el("h2", { text: "Joueurs qui t'ont marqué" }),
+    el("h2", { text: "Joueurs qui t'ont marqué (de 0 à 5)" }),
     el("div", { class: "avertissement" }, [
       el("strong", { text: "⚠️ CONSEIL IMPORTANT : 1 seul enregistrement par match" }),
       el("p", { class: "petit", text: "Tu ne peux enregistrer ton observation qu'une seule fois. Prends le temps de réfléchir avant de valider." }),
+      el("p", { class: "petit", text: "🕛 Tu peux valider tes observations jusqu'au lundi à midi (12h00), le lendemain du week-end de championnat. Ensuite, l'accès est bloqué jusqu'à la prochaine journée." }),
       el("details", {}, [el("summary", { text: "Lire le conseil complet" }),
         el("p", { class: "petit", text: "Nous te conseillons :" }),
         el("ul", { class: "petit" }, [
@@ -418,7 +435,7 @@ function ecranNouvelle(profil) {
           el("li", { text: "de bien réfléchir et d'analyser le match au calme et avec du recul ;" }),
           el("li", { text: "de te remémorer la rencontre observée afin d'en extraire les joueurs les plus influents et performants sur ce match (poste, qualités…)." })]),
         el("p", { class: "petit", text: "Merci d'avance pour ta participation. Le Bénin 🇧🇯 compte sur toi. MERCI" })])]),
-    el("p", { class: "petit", text: "5 au maximum. Ce n'est pas une obligation : si tu n'as vu qu'un ou deux bons joueurs, n'en désigne que un ou deux. Une fois validées, tes désignations ne peuvent plus être modifiées ni supprimées." }),
+    el("p", { class: "petit", text: "De 0 à 5 joueurs. Ce n'est pas une obligation : si aucun joueur ne t'a marqué, valide sans joueur (0) ; si tu n'as vu qu'un ou deux bons joueurs, n'en désigne que un ou deux. Une fois validées, tes désignations ne peuvent plus être modifiées ni supprimées." }),
     zoneJoueurs, boutonAjout, boutonEnvoi
   ]);
   form.addEventListener("input", sauverBrouillon);
@@ -428,7 +445,6 @@ function ecranNouvelle(profil) {
     const f = lireFormulaire();
     if (!f.dom || !f.ext) return afficherMessage("Choisis les deux équipes du match.", "erreur");
     if (f.dom === f.ext) return afficherMessage("Les deux équipes doivent être différentes.", "erreur");
-    if (!f.joueurs.length) return afficherMessage("Ajoute au moins un joueur.", "erreur");
     const vus = new Set();
     for (let i = 0; i < f.joueurs.length; i++) {
       const j = f.joueurs[i];
@@ -441,7 +457,8 @@ function ecranNouvelle(profil) {
       if (vus.has(cle)) return afficherMessage("Le joueur n°" + n + " de " + nomClub(Number(j.club)) + " est indiqué deux fois.", "erreur");
       vus.add(cle);
     }
-    if (!confirm("Valider " + f.joueurs.length + " joueur(s) pour " + nomClub(Number(f.dom)) + " – " + nomClub(Number(f.ext)) + " ?\n\nAprès validation, tu ne pourras plus modifier ni supprimer ces désignations.")) return;
+    if (profil.role !== "staff" && !fenetreObs()) return afficherMessage(messageErreur(new Error("Observations fermées")), "erreur");
+    if (!confirm((f.joueurs.length ? "Valider " + f.joueurs.length + " joueur(s)" : "Valider ce match SANS aucun joueur désigné (0 joueur)") + " pour " + nomClub(Number(f.dom)) + " – " + nomClub(Number(f.ext)) + " ?\n\nAprès validation, tu ne pourras plus modifier ni supprimer ces désignations.")) return;
     boutonEnvoi.disabled = true;
     try {
       const dom = Number(f.dom), ext = Number(f.ext);
@@ -453,8 +470,21 @@ function ecranNouvelle(profil) {
         if (error) throw error;
         match = data;
       }
+      let zeroExiste = false;
+      { const rz = await sb.from("observations_zero").select("id").eq("match_id", match.id).eq("observateur_id", profil.id);
+        if (rz.error && !String(rz.error.message || "").toLowerCase().includes("observations_zero")) throw rz.error;
+        zeroExiste = !rz.error && (rz.data || []).length > 0; }
+      if (zeroExiste) throw Object.assign(new Error("Tu as déjà validé ce match sans joueur désigné."), { clair: true });
       const { data: deja, error: e3 } = await sb.from("identifications").select("id").eq("match_id", match.id).eq("observateur_id", profil.id);
       if (e3) throw e3;
+      if (!f.joueurs.length) {
+        if ((deja || []).length) throw Object.assign(new Error("Tu as déjà désigné des joueurs pour ce match."), { clair: true });
+        const { error: ez } = await sb.from("observations_zero").insert({ match_id: match.id, observateur_id: profil.id });
+        if (ez) throw ez;
+        effacer(CLE_BROUILLON);
+        afficherMessage("Observation enregistrée : aucun joueur désigné. Merci !", "succes");
+        return ecranAccueil(profil);
+      }
       if ((deja || []).length + f.joueurs.length > MAX_JOUEURS)
         throw new Error("Maximum 5 joueurs par match : tu en as déjà " + (deja || []).length + " pour ce match.");
       const lignes = f.joueurs.map((j) => ({ match_id: match.id, observateur_id: profil.id, club_id: Number(j.club), numero: Number(j.numero), etranger: !!j.etranger, poste: j.poste, motifs: j.motifs, justification: j.justification || null }));
@@ -464,7 +494,7 @@ function ecranNouvelle(profil) {
       afficherMessage(lignes.length + " joueur(s) enregistré(s). Merci !", "succes");
       ecranAccueil(profil);
     } catch (err) {
-      afficherMessage(String(err.message || "").startsWith("Maximum 5 joueurs par match : tu en as") ? err.message : messageErreur(err), "erreur");
+      afficherMessage(err.clair || String(err.message || "").startsWith("Maximum 5 joueurs par match : tu en as") ? err.message : messageErreur(err), "erreur");
       boutonEnvoi.disabled = false;
     }
   });
@@ -473,7 +503,7 @@ function ecranNouvelle(profil) {
   if (reprise && reprise.joueurs && reprise.joueurs.length) {
     afficherMessage("Ton brouillon non envoyé a été restauré.", "info");
     reprise.joueurs.forEach((j) => ajouterBloc(j));
-  } else ajouterBloc();
+  }
 }
 
 /* ---------- Mes désignations ---------- */
@@ -483,8 +513,10 @@ async function ecranMesObservations(profil) {
     const lignes = await toutLire(() => sb.from("identifications")
       .select("id, numero, poste, motifs, justification, etranger, club_id, match_id, created_at, matchs(date, club_domicile_id, club_exterieur_id)")
       .eq("observateur_id", profil.id).order("created_at", { ascending: false }));
+    let zeros = [];
+    try { const rz = await sb.from("observations_zero").select("id, match_id, created_at, matchs(date, club_domicile_id, club_exterieur_id)").eq("observateur_id", profil.id).order("created_at", { ascending: false }); zeros = rz.data || []; } catch (e) { zeros = []; }
     const carte = el("section", { class: "carte" });
-    if (!lignes.length) carte.append(el("p", { class: "vide", text: "Aucune désignation pour l'instant." }));
+    if (!lignes.length && !zeros.length) carte.append(el("p", { class: "vide", text: "Aucune désignation pour l'instant." }));
     else carte.append(el("p", { class: "petit", text: "Désignations validées : elles ne peuvent plus être modifiées." }));
     const parMatch = new Map();
     for (const l of lignes) { if (!parMatch.has(l.match_id)) parMatch.set(l.match_id, []); parMatch.get(l.match_id).push(l); }
@@ -501,6 +533,7 @@ async function ecranMesObservations(profil) {
       }
       carte.append(bloc);
     }
+    for (const z of zeros) if (z.matchs) carte.append(el("div", { class: "obs-ligne" }, [el("strong", { text: libelleMatch(z.matchs) }), el("div", { class: "petit", text: "Aucun joueur désigné (0 joueur)." })]));
     racine.replaceChildren(barreTitre("Mes désignations", () => ecranAccueil(profil)), carte);
   } catch (err) { racine.replaceChildren(barreTitre("Mes désignations", () => ecranAccueil(profil)), el("p", { class: "avertissement", text: messageErreur(err) })); }
 }
@@ -738,7 +771,7 @@ async function lireInfo(cle) {
   return data || { cle, contenu: "", maj: null };
 }
 async function ecranSaviez(profil) {
-  const retour = () => ecranAccueil(profil);
+  const retour = () => (profil ? ecranAccueil(profil) : ecranAuth());
   racine.replaceChildren(barreTitre("Le saviez-vous ?", retour), el("p", { class: "chargement", text: "Chargement…" }));
   try {
     const info = await lireInfo("saviez_vous");
@@ -747,7 +780,7 @@ async function ecranSaviez(profil) {
       carte.append(paragraphes(info.contenu), el("p", { class: "petit", text: "Mise à jour le " + jfr(String(info.maj).slice(0, 10)) + " · contenu actualisé une fois par mois." }));
     } else carte.append(el("p", { class: "vide", text: "Le contenu de ce mois arrive bientôt." }));
     const cartes = [carte];
-    if (profil.role === "staff") cartes.push(editeurInfo("saviez_vous", info, "Modifier le texte du mois", () => ecranSaviez(profil)));
+    if (profil && profil.role === "staff") cartes.push(editeurInfo("saviez_vous", info, "Modifier le texte du mois", () => ecranSaviez(profil)));
     racine.replaceChildren(barreTitre("Le saviez-vous ?", retour), ...cartes, signature());
   } catch (err) { racine.replaceChildren(barreTitre("Le saviez-vous ?", retour), el("p", { class: "avertissement", text: messageErreur(err) })); }
 }

@@ -194,3 +194,4 @@ textarea:focus { outline: 3px solid var(--orange); outline-offset: 1px; }
 .champ-tuile:active{transform:scale(.98)}
 .champ-img{width:100%;max-width:150px;height:auto;display:block}
 .champ-nom{font-weight:900;color:var(--c);font-size:1rem;letter-spacing:.4px;text-transform:uppercase;text-align:center}
+.nom-appli{text-align:center;font-weight:800;font-size:1.7rem;color:var(--bleu);margin:0 0 6px;letter-spacing:.3px}
