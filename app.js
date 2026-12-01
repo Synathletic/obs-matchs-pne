@@ -805,16 +805,83 @@ async function lireInfo(cle) {
   if (error) throw error;
   return data || { cle, contenu: "", maj: null };
 }
+const FICHES_SAVIEZ = [
+ {
+  "theme": "Intelligence tactique",
+  "fiches": [
+   {
+    "etat": "vert",
+    "q": "Pourquoi les grands milieux de terrain regardent-ils autour d’eux avant même que le ballon ne leur soit transmis ?",
+    "r": [
+     "La prise d’information, ou scanning, aide à repérer partenaires, adversaires et espaces avant la réception. Elle facilite l’orientation du corps et la préparation de l’action suivante. La FIFA travaille cette capacité dans ses séances de franchissement des lignes."
+    ],
+    "pratique": [
+     "Dans un exercice de passes, demander au joueur de regarder autour de lui avant de recevoir, puis d’adapter son contrôle aux informations recueillies."
+    ],
+    "source": "FIFA Training Centre — Jonas Urias, Breaking lines, 3 octobre 2023"
+   }
+  ]
+ },
+ {
+  "theme": "Préparation et programmation athlétique",
+  "fiches": [
+   {
+    "etat": "or",
+    "q": "Pourquoi certains joueurs effectuent-ils des routines individuelles avant même le début de l’entraînement collectif ?",
+    "r": [
+     "Les joueurs de football effectuent des routines individuelles avant l'entraînement collectif principalement pour prévenir les blessures et cibler leurs propres faiblesses physiques. L'entraînement d'équipe est conçu pour le groupe, mais chaque athlète possède un passif médical et une morphologie uniques qui demandent une préparation sur mesure."
+    ],
+    "pratique": [
+     "Les joueurs réveillent des groupes musculaires spécifiques, comme les fessiers ou les ischio-jambiers, à l'aide d'élastiques ou de rouleaux de massage. Cela permet de préparer les tissus aux sprints et aux changements de direction brusques.",
+     "Un joueur ayant déjà subi une entorse à la cheville ou une déchirure effectuera des exercices de proprioception ou de renforcement ciblé. Cette étape garantit que la zone fragilisée est prête à encaisser les chocs de la séance."
+    ],
+    "source": "FIFA Training Centre — Programme FIFA 11+"
+   }
+  ]
+ },
+ {
+  "theme": "Arbitrage et lois du jeu",
+  "fiches": [
+   {
+    "etat": "vert",
+    "q": "Un attaquant peut-il se trouver derrière tous les défenseurs et marquer légalement après une rentrée de touche ?",
+    "r": [
+     "Oui, si le ballon est reçu directement sur la touche et qu’aucune autre infraction n’est commise. La loi 11 prévoit la même exception pour un corner et un coup de pied de but."
+    ],
+    "pratique": [
+     "La connaissance des lois du jeu ouvre des possibilités tactiques parfois méconnues."
+    ],
+    "source": "IFAB — Loi 11, Hors-jeu"
+   }
+  ]
+ }
+];
+function ficheSaviez(f, titre, corps) {
+  const lib = f.etat === "or" ? "Nouveauté" : "Disponible";
+  return el("details", { class: "fiche fiche-" + f.etat }, [
+    el("summary", {}, [el("span", { class: "pastille-fiche", text: lib }), titre || f.q]),
+    el("div", { class: "fiche-corps" }, corps || [
+      ...f.r.map((t) => el("p", { text: t })),
+      f.pratique ? el("div", { class: "fiche-pratique" }, [el("strong", { text: "À retenir / application pratique" }), ...f.pratique.map((t) => el("p", { text: t }))]) : document.createDocumentFragment(),
+      f.source ? el("p", { class: "petit fiche-source", text: "Source : " + f.source }) : document.createDocumentFragment()
+    ])]);
+}
 async function ecranSaviez(profil) {
   const retour = () => (profil ? ecranAccueil(profil) : ecranAuth());
   racine.replaceChildren(barreTitre("Le saviez-vous ?", retour), el("p", { class: "chargement", text: "Chargement…" }));
   try {
     const info = await lireInfo("saviez_vous");
-    const carte = el("section", { class: "carte" });
+    const carte = el("section", { class: "carte" }, [el("h2", { text: "Détection et potentiel" })]);
     if (info.contenu && info.contenu.trim()) {
-      carte.append(paragraphes(info.contenu), el("p", { class: "petit", text: "Mise à jour le " + jfr(String(info.maj).slice(0, 10)) + " · contenu actualisé une fois par mois." }));
+      const m = info.contenu.trim().match(/^## (.+)\n+([\s\S]*)$/);
+      const titre = m ? m[1] : "Détection et potentiel";
+      carte.append(ficheSaviez({ etat: "vert" }, titre, [paragraphes(m ? m[2] : info.contenu)]),
+        el("p", { class: "petit", text: "Mise à jour le " + jfr(String(info.maj).slice(0, 10)) + " · contenu actualisé une fois par mois." }));
     } else carte.append(el("p", { class: "vide", text: "Le contenu de ce mois arrive bientôt." }));
-    const cartes = [carte];
+    const intro = el("section", { class: "carte" }, [el("p", { class: "accroche", text: "La curiosité donne envie d'apprendre. La connaissance donne envie de progresser. Le partage permet de grandir ensemble." }),
+      el("p", { class: "petit", text: "Touche une question pour lire la réponse. " }, [el("span", { class: "pastille-fiche", text: "Disponible" }), " réponse à lire · ", el("span", { class: "pastille-fiche pastille-or", text: "Nouveauté" }), " publiée récemment."])]);
+    const cartes = [intro, carte];
+    for (const th of FICHES_SAVIEZ) cartes.push(el("section", { class: "carte" }, [el("h2", { text: th.theme }), ...th.fiches.map((f) => ficheSaviez(f))]));
     if (profil && profil.role === "staff") cartes.push(editeurInfo("saviez_vous", info, "Modifier le texte du mois", () => ecranSaviez(profil)));
     racine.replaceChildren(barreTitre("Le saviez-vous ?", retour), ...cartes, signature());
   } catch (err) { racine.replaceChildren(barreTitre("Le saviez-vous ?", retour), el("p", { class: "avertissement", text: messageErreur(err) })); }
