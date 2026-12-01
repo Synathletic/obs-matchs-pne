@@ -805,84 +805,114 @@ async function lireInfo(cle) {
   if (error) throw error;
   return data || { cle, contenu: "", maj: null };
 }
-const FICHES_SAVIEZ = [
- {
-  "theme": "Intelligence tactique",
-  "fiches": [
-   {
-    "etat": "vert",
-    "q": "Pourquoi les grands milieux de terrain regardent-ils autour d’eux avant même que le ballon ne leur soit transmis ?",
-    "r": [
-     "La prise d’information, ou scanning, aide à repérer partenaires, adversaires et espaces avant la réception. Elle facilite l’orientation du corps et la préparation de l’action suivante. La FIFA travaille cette capacité dans ses séances de franchissement des lignes."
-    ],
-    "pratique": [
-     "Dans un exercice de passes, demander au joueur de regarder autour de lui avant de recevoir, puis d’adapter son contrôle aux informations recueillies."
-    ],
-    "source": "FIFA Training Centre — Jonas Urias, Breaking lines, 3 octobre 2023"
-   }
-  ]
- },
- {
-  "theme": "Préparation et programmation athlétique",
-  "fiches": [
-   {
-    "etat": "or",
-    "q": "Pourquoi certains joueurs effectuent-ils des routines individuelles avant même le début de l’entraînement collectif ?",
-    "r": [
-     "Les joueurs de football effectuent des routines individuelles avant l'entraînement collectif principalement pour prévenir les blessures et cibler leurs propres faiblesses physiques. L'entraînement d'équipe est conçu pour le groupe, mais chaque athlète possède un passif médical et une morphologie uniques qui demandent une préparation sur mesure."
-    ],
-    "pratique": [
-     "Les joueurs réveillent des groupes musculaires spécifiques, comme les fessiers ou les ischio-jambiers, à l'aide d'élastiques ou de rouleaux de massage. Cela permet de préparer les tissus aux sprints et aux changements de direction brusques.",
-     "Un joueur ayant déjà subi une entorse à la cheville ou une déchirure effectuera des exercices de proprioception ou de renforcement ciblé. Cette étape garantit que la zone fragilisée est prête à encaisser les chocs de la séance."
-    ],
-    "source": "FIFA Training Centre — Programme FIFA 11+"
-   }
-  ]
- },
- {
-  "theme": "Arbitrage et lois du jeu",
-  "fiches": [
-   {
-    "etat": "vert",
-    "q": "Un attaquant peut-il se trouver derrière tous les défenseurs et marquer légalement après une rentrée de touche ?",
-    "r": [
-     "Oui, si le ballon est reçu directement sur la touche et qu’aucune autre infraction n’est commise. La loi 11 prévoit la même exception pour un corner et un coup de pied de but."
-    ],
-    "pratique": [
-     "La connaissance des lois du jeu ouvre des possibilités tactiques parfois méconnues."
-    ],
-    "source": "IFAB — Loi 11, Hors-jeu"
-   }
-  ]
- }
+const FICHES_DEFAUT = [
+  { id: "f01", theme: "Intelligence tactique", q: "Pourquoi les grands milieux de terrain regardent-ils autour d’eux avant même que le ballon ne leur soit transmis ?",
+    r: "La prise d’information, ou scanning, aide à repérer partenaires, adversaires et espaces avant la réception. Elle facilite l’orientation du corps et la préparation de l’action suivante. La FIFA travaille cette capacité dans ses séances de franchissement des lignes.",
+    pratique: "Dans un exercice de passes, demander au joueur de regarder autour de lui avant de recevoir, puis d’adapter son contrôle aux informations recueillies.",
+    source: "FIFA Training Centre — Jonas Urias, Breaking lines, 3 octobre 2023" },
+  { id: "f07", theme: "Préparation et programmation athlétique", date: "2026-12-01", q: "Pourquoi certains joueurs effectuent-ils des routines individuelles avant même le début de l’entraînement collectif ?",
+    r: "Les joueurs de football effectuent des routines individuelles avant l'entraînement collectif principalement pour prévenir les blessures et cibler leurs propres faiblesses physiques. L'entraînement d'équipe est conçu pour le groupe, mais chaque athlète possède un passif médical et une morphologie uniques qui demandent une préparation sur mesure.",
+    pratique: "Les joueurs réveillent des groupes musculaires spécifiques, comme les fessiers ou les ischio-jambiers, à l'aide d'élastiques ou de rouleaux de massage. Cela permet de préparer les tissus aux sprints et aux changements de direction brusques.\n\nUn joueur ayant déjà subi une entorse à la cheville ou une déchirure effectuera des exercices de proprioception ou de renforcement ciblé. Cette étape garantit que la zone fragilisée est prête à encaisser les chocs de la séance.",
+    source: "FIFA Training Centre — Programme FIFA 11+" },
+  { id: "f03", theme: "Arbitrage et lois du jeu", q: "Un attaquant peut-il se trouver derrière tous les défenseurs et marquer légalement après une rentrée de touche ?",
+    r: "Oui, si le ballon est reçu directement sur la touche et qu’aucune autre infraction n’est commise. La loi 11 prévoit la même exception pour un corner et un coup de pied de but.",
+    pratique: "La connaissance des lois du jeu ouvre des possibilités tactiques parfois méconnues.",
+    source: "IFAB — Loi 11, Hors-jeu" }
 ];
+const NOUVEAUTE_JOURS = 7; // or (Nouveauté) puis vert (Disponible)
+function etatFiche(f) {
+  if (f.statut === "avenir") return "gris";
+  if (f.date) { const j = (Date.now() - new Date(f.date + "T00:00:00").getTime()) / 86400000; if (j >= 0 && j < NOUVEAUTE_JOURS) return "or"; }
+  return "vert";
+}
+function paras(t) { return String(t || "").split(/\n{2,}/).map((x) => x.trim()).filter(Boolean); }
 function ficheSaviez(f, titre, corps) {
-  const lib = f.etat === "or" ? "Nouveauté" : "Disponible";
-  return el("details", { class: "fiche fiche-" + f.etat }, [
-    el("summary", {}, [el("span", { class: "pastille-fiche", text: lib }), titre || f.q]),
+  const etat = f.etatForce || etatFiche(f);
+  const lib = etat === "or" ? "Nouveauté" : etat === "gris" ? "À venir" : "Disponible";
+  const pastille = el("span", { class: "pastille-fiche", text: lib });
+  if (etat === "gris") return el("div", { class: "fiche fiche-gris" }, [el("div", { class: "fiche-titre-gris" }, [pastille, titre || f.q]), el("p", { class: "petit", text: "Réponse à venir." })]);
+  const pr = paras(f.pratique);
+  return el("details", { class: "fiche fiche-" + etat }, [
+    el("summary", {}, [pastille, titre || f.q]),
     el("div", { class: "fiche-corps" }, corps || [
-      ...f.r.map((t) => el("p", { text: t })),
-      f.pratique ? el("div", { class: "fiche-pratique" }, [el("strong", { text: "À retenir / application pratique" }), ...f.pratique.map((t) => el("p", { text: t }))]) : document.createDocumentFragment(),
+      ...paras(f.r).map((t) => el("p", { text: t })),
+      pr.length ? el("div", { class: "fiche-pratique" }, [el("strong", { text: "À retenir / application pratique" }), ...pr.map((t) => el("p", { text: t }))]) : document.createDocumentFragment(),
       f.source ? el("p", { class: "petit fiche-source", text: "Source : " + f.source }) : document.createDocumentFragment()
     ])]);
+}
+async function lireFiches() {
+  try {
+    const info = await lireInfo("saviez_fiches");
+    const t = info.contenu && info.contenu.trim();
+    if (t) { const a = JSON.parse(t); if (Array.isArray(a)) return a; }
+  } catch (e) { /* valeurs par défaut */ }
+  return FICHES_DEFAUT.map((f) => ({ ...f }));
+}
+async function sauverFiches(liste) {
+  const { error } = await sb.from("infos").upsert({ cle: "saviez_fiches", titre: "Fiches Le saviez-vous", contenu: JSON.stringify(liste), maj: new Date().toISOString() }, { onConflict: "cle" });
+  if (error) throw error;
+}
+function gestionFiches(fiches, apres) {
+  const carte = el("section", { class: "carte" }, [el("h2", { text: "Gérer les fiches (staff)" }),
+    el("p", { class: "petit", text: "Ajoute, modifie ou retire une fiche chaque mois. Une fiche publiée est « Nouveauté » (or) pendant 7 jours, puis « Disponible » (vert). « À venir » affiche la question en gris, sans réponse." })]);
+  const zone = el("div");
+  const themes = [...new Set(fiches.map((f) => f.theme))];
+  function formulaire(f, index) {
+    const themeIn = el("input", { type: "text", list: "themes-fiches", maxlength: "80", placeholder: "Thème (ex. Intelligence tactique)" }); themeIn.value = f.theme || "";
+    const q = el("textarea", { rows: "2", maxlength: "400", placeholder: "Question" }); q.value = f.q || "";
+    const r = el("textarea", { rows: "5", maxlength: "3000", placeholder: "Réponse (une ligne vide entre deux paragraphes)" }); r.value = f.r || "";
+    const pr = el("textarea", { rows: "3", maxlength: "3000", placeholder: "À retenir / application pratique (facultatif)" }); pr.value = f.pratique || "";
+    const src = el("input", { type: "text", maxlength: "300", placeholder: "Source (auteur, organisme, titre, date)" }); src.value = f.source || "";
+    const statut = el("select", {}, [el("option", { value: "publie", text: "Publiée" }), el("option", { value: "avenir", text: "À venir (grise)" })]); statut.value = f.statut === "avenir" ? "avenir" : "publie";
+    const date = el("input", { type: "date" }); date.value = f.date || dateLocale();
+    const bouton = el("button", { class: "btn", type: "submit", text: "Enregistrer la fiche" });
+    const annuler = el("button", { class: "btn btn-secondaire", type: "button", text: "Annuler", onclick: () => zone.replaceChildren() });
+    const form = el("form", { novalidate: "" }, [el("datalist", { id: "themes-fiches" }, themes.map((t) => el("option", { value: t }))),
+      el("label", { text: "Thème" }), themeIn, el("label", { text: "Question" }), q, el("label", { text: "Réponse" }), r,
+      el("label", { text: "Application pratique" }), pr, el("label", { text: "Source" }), src,
+      el("label", { text: "Statut" }), statut, el("label", { text: "Date de publication" }), date, bouton, annuler]);
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      if (!themeIn.value.trim() || !q.value.trim()) return afficherMessage("Indique le thème et la question.", "erreur");
+      if (statut.value === "publie" && !r.value.trim()) return afficherMessage("Une fiche publiée doit avoir une réponse.", "erreur");
+      bouton.disabled = true;
+      const nouv = { id: f.id || "f" + Date.now(), theme: themeIn.value.trim(), q: q.value.trim(), r: r.value.trim(), pratique: pr.value.trim(), source: src.value.trim(), statut: statut.value, date: date.value };
+      const liste = fiches.slice(); if (index >= 0) liste[index] = nouv; else liste.push(nouv);
+      try { await sauverFiches(liste); afficherMessage("Fiche enregistrée.", "succes"); apres(); }
+      catch (err) { afficherMessage(messageErreur(err), "erreur"); bouton.disabled = false; }
+    });
+    return form;
+  }
+  fiches.forEach((f, i) => {
+    carte.append(el("div", { class: "obs-ligne" }, [el("strong", { text: f.theme }), el("div", { class: "petit", text: f.q }),
+      el("button", { class: "btn btn-secondaire", type: "button", text: "Modifier", onclick: () => { zone.replaceChildren(formulaire(f, i)); zone.scrollIntoView(); } }),
+      el("button", { class: "btn btn-secondaire", type: "button", text: "Supprimer", onclick: async () => {
+        if (!confirm("Supprimer cette fiche ?")) return;
+        try { await sauverFiches(fiches.filter((_, k) => k !== i)); afficherMessage("Fiche supprimée.", "succes"); apres(); } catch (err) { afficherMessage(messageErreur(err), "erreur"); }
+      } })]));
+  });
+  carte.append(el("button", { class: "btn", type: "button", text: "+ Ajouter une fiche", onclick: () => { zone.replaceChildren(formulaire({}, -1)); zone.scrollIntoView(); } }), zone);
+  return carte;
 }
 async function ecranSaviez(profil) {
   const retour = () => (profil ? ecranAccueil(profil) : ecranAuth());
   racine.replaceChildren(barreTitre("Le saviez-vous ?", retour), el("p", { class: "chargement", text: "Chargement…" }));
   try {
-    const info = await lireInfo("saviez_vous");
+    const [info, fiches] = await Promise.all([lireInfo("saviez_vous"), lireFiches()]);
     const carte = el("section", { class: "carte" }, [el("h2", { text: "Détection et potentiel" })]);
     if (info.contenu && info.contenu.trim()) {
       const m = info.contenu.trim().match(/^## (.+)\n+([\s\S]*)$/);
-      const titre = m ? m[1] : "Détection et potentiel";
-      carte.append(ficheSaviez({ etat: "vert" }, titre, [paragraphes(m ? m[2] : info.contenu)]),
+      carte.append(ficheSaviez({ etatForce: "vert" }, m ? m[1] : "Détection et potentiel", [paragraphes(m ? m[2] : info.contenu)]),
         el("p", { class: "petit", text: "Mise à jour le " + jfr(String(info.maj).slice(0, 10)) + " · contenu actualisé une fois par mois." }));
     } else carte.append(el("p", { class: "vide", text: "Le contenu de ce mois arrive bientôt." }));
     const intro = el("section", { class: "carte" }, [el("p", { class: "accroche", text: "La curiosité donne envie d'apprendre. La connaissance donne envie de progresser. Le partage permet de grandir ensemble." }),
       el("p", { class: "petit", text: "Touche une question pour lire la réponse. " }, [el("span", { class: "pastille-fiche", text: "Disponible" }), " réponse à lire · ", el("span", { class: "pastille-fiche pastille-or", text: "Nouveauté" }), " publiée récemment."])]);
     const cartes = [intro, carte];
-    for (const th of FICHES_SAVIEZ) cartes.push(el("section", { class: "carte" }, [el("h2", { text: th.theme }), ...th.fiches.map((f) => ficheSaviez(f))]));
-    if (profil && profil.role === "staff") cartes.push(editeurInfo("saviez_vous", info, "Modifier le texte du mois", () => ecranSaviez(profil)));
+    for (const th of [...new Set(fiches.map((f) => f.theme))]) cartes.push(el("section", { class: "carte" }, [el("h2", { text: th }), ...fiches.filter((f) => f.theme === th).map((f) => ficheSaviez(f))]));
+    if (profil && profil.role === "staff") {
+      cartes.push(gestionFiches(fiches, () => ecranSaviez(profil)));
+      cartes.push(editeurInfo("saviez_vous", info, "Modifier le texte « Détection et potentiel »", () => ecranSaviez(profil)));
+    }
     racine.replaceChildren(barreTitre("Le saviez-vous ?", retour), ...cartes, signature());
   } catch (err) { racine.replaceChildren(barreTitre("Le saviez-vous ?", retour), el("p", { class: "avertissement", text: messageErreur(err) })); }
 }

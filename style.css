@@ -207,3 +207,6 @@ textarea:focus { outline: 3px solid var(--orange); outline-offset: 1px; }
 .fiche-pratique{background:#eaf5ee;border-radius:8px;padding:8px 10px;margin:10px 0}
 .fiche-or .fiche-pratique{background:#fff4bf}
 .fiche-source{color:#555}
+.fiche-gris{border-left-color:#9aa0a6;background:#f4f5f6;padding:12px}
+.fiche-gris .pastille-fiche{background:#6b7280;color:#fff}
+.fiche-titre-gris{font-weight:600;color:#555}
