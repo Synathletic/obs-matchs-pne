@@ -32,7 +32,8 @@ body {
 .entete::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: linear-gradient(to right, #008751 0 33.4%, #FCD116 33.4% 66.7%, #E8112D 66.7% 100%); }
 .entete .drapeau { height: 30px; width: auto; border-radius: 3px; box-shadow: 0 0 0 1px rgba(255,255,255,.6); }
 .logo { height: 44px; width: 44px; background: #fff; border-radius: 50%; padding: 2px; }
-.entete-titre { font-weight: 800; letter-spacing: .2px; font-size: .78rem; line-height: 1.25; flex: 1; }
+.entete-titre { font-weight: 800; letter-spacing: .2px; font-size: .95rem; line-height: 1.25; flex: 1; text-align: center; }
+.entete .logo, .entete .drapeau { flex: 0 0 auto; }
 .btn-lien { background: none; border: 1px solid rgba(255,255,255,.6); color: #fff; border-radius: 999px; padding: 6px 14px; font-size: .85rem; cursor: pointer; }
 #app { max-width: 560px; margin: 0 auto; padding: 16px; }
 .carte { background: var(--carte); border: 1px solid var(--bord); border-radius: var(--rayon); padding: 18px; margin-bottom: 16px; box-shadow: 0 2px 8px rgba(0,135,81,.08); }
@@ -235,3 +236,13 @@ textarea:focus { outline: 3px solid var(--orange); outline-offset: 1px; }
 .partenaires-titre{font-weight:800;color:var(--bleu);text-transform:uppercase;letter-spacing:.6px;font-size:.78rem;margin-bottom:6px}
 .partenaires-liste{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
 .partenaire{background:#fff;border:1px solid #cfe5d7;border-radius:99px;padding:4px 10px;font-weight:700;color:#14213d;font-size:.78rem}
+
+.logo-pourquoi{width:150px;max-width:60%;margin:0 auto}
+.partenaires-logos{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+.partenaire-logo{height:52px;width:auto;max-width:44%;object-fit:contain;background:#fff;border-radius:8px;padding:4px}
+.partenaire-logo.logo-ministere{height:48px}
+.equipe-membre{display:flex;gap:12px;align-items:flex-start}
+.equipe-texte{flex:1;min-width:0}
+.photo-membre{flex:0 0 84px;width:84px;height:104px;border-radius:12px;overflow:hidden;background:#eaf5ee;border:2px solid var(--bleu);position:relative}
+.photo-membre::before{content:attr(data-ini);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.4rem;color:var(--bleu)}
+.photo-membre img{position:relative;width:100%;height:100%;object-fit:cover;object-position:top;display:block}

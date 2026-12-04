@@ -91,7 +91,8 @@ function barreTitre(titre, retour) {
 function signature() {
   return el("div", { class: "signature" }, [el("div", { text: "Concepteurs :" }), el("div", { text: "Alexandre GERBER" }), el("div", { text: "Vincent RAUTUREAU" }),
     el("div", { class: "partenaires" }, [el("div", { class: "partenaires-titre", text: "Partenaires" }),
-      el("div", { class: "partenaires-liste" }, ["MSEC", "Ligue de football professionnel du Bénin", "Fédération Béninoise de football"].map((t) => el("span", { class: "partenaire", text: t })))])]);
+      el("div", { class: "partenaires-logos" }, [["logo-ministere.png", "Ministère des Sports et de l’Engagement civique, République du Bénin", "logo-ministere"], ["logo-connexion.png", "Ligue de football professionnel du Bénin", ""], ["logo-fbf.png", "Fédération Béninoise de Football", ""]].map(([f, alt, c]) =>
+        el("img", { src: f, alt, title: alt, class: "partenaire-logo " + c })))])]);
 }
 
 async function emailDepuisIdentifiant(v) {
@@ -150,7 +151,7 @@ async function toutLire(construire) {
 }
 
 /* ---------- Pourquoi cette application ---------- */
-const SVG_GUEPARD = "<img src=\"logo-connexion.png\" class=\"guepard-logo\" alt=\"Logo Ligue 1 : guépard et ballon\">";
+const SVG_GUEPARD = "<img src=\"logo-foot-in-benin.png\" class=\"guepard-logo logo-pourquoi\" alt=\"Foot IN Bénin\">";
 function ecranPourquoi(retour) {
   racine.replaceChildren();
   const p = (t) => el("p", { text: t });
@@ -204,12 +205,13 @@ function boutonRubrique(titre, rubrique, action) {
 
 /* ---------- Qui sommes-nous ? ---------- */
 function quiSommesNous() {
-  const personne = (nom, lignes) => el("div", { class: "equipe-membre" }, [el("strong", { text: nom }), ...lignes.map((t) => el("p", { text: t }))]);
+  const photo = (f, ini) => { const cadre = el("div", { class: "photo-membre", "data-ini": ini }); const im = el("img", { src: f, alt: "" }); im.onerror = () => im.remove(); cadre.append(im); return cadre; };
+  const personne = (nom, lignes, f, ini) => el("div", { class: "equipe-membre" }, [photo(f, ini), el("div", { class: "equipe-texte" }, [el("strong", { text: nom }), ...lignes.map((t) => el("p", { text: t }))])]);
   return el("details", { class: "fiche qui-sommes-nous" }, [
     el("summary", {}, ["Qui sommes-nous ?"]),
     el("div", { class: "fiche-corps" }, [
-      personne("RAUTUREAU Vincent", ["Entraîneur de football professionnel, 6 ans au Bénin", "Création originale, conception et méthodologie", "Formateur et entraîneur professionnel de football"]),
-      personne("GERBER Alexandre", ["Préparateur physique athlétique", "Expert sportif et entraîneur d'athlétisme, 3 ans et demi au Bénin", "Partenaire technique et contributeur à la réflexion", "Réalisation et développement informatique"])
+      personne("RAUTUREAU Vincent", ["Entraîneur de football professionnel, 6 ans au Bénin", "Création originale, conception et méthodologie", "Formateur et entraîneur professionnel de football"], "photo-vincent.jpg", "VR"),
+      personne("GERBER Alexandre", ["Préparateur physique athlétique", "Expert sportif et entraîneur d'athlétisme, 3 ans et demi au Bénin", "Partenaire technique et contributeur à la réflexion", "Réalisation et développement informatique"], "photo-alexandre.jpg", "AG")
     ])]);
 }
 
@@ -276,7 +278,7 @@ function ecranAuth() {
   racine.append(
     el("section", { class: "carte entete-marque" }, [
       el("img", { src: "logo-foot-in-benin.png", alt: "Foot IN Bénin", class: "logo-marque" }),
-      el("p", { class: "petit", text: "Outil d'identification des meilleurs joueurs des matchs de championnat, pour le Programme National Élite et la Sélection nationale U23 de football du Bénin." })]),
+      el("p", { class: "petit", text: "Outils d’identification des meilleurs joueurs de football des championnats béninois et partage de connaissances." })]),
     quiSommesNous(),
     el("section", { class: "carte rubriques" }, rubriques.map((r) => r.bouton)),
     el("section", { class: "carte bandeau-ident" }, [el("h2", { text: "Observation des matchs · Identification" }), form]),
