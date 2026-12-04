@@ -90,7 +90,8 @@ function barreTitre(titre, retour) {
 }
 function signature() {
   return el("div", { class: "signature" }, [el("div", { text: "Concepteurs :" }), el("div", { text: "Alexandre GERBER" }), el("div", { text: "Vincent RAUTUREAU" }),
-    el("div", { class: "made", text: "Made in Bénin : un outil de suivi et d'excellence des talents béninois 🇧🇯⚽ Guépards et Amazones." })]);
+    el("div", { class: "partenaires" }, [el("div", { class: "partenaires-titre", text: "Partenaires" }),
+      el("div", { class: "partenaires-liste" }, ["MSEC", "Ligue de football professionnel du Bénin", "Fédération Béninoise de football"].map((t) => el("span", { class: "partenaire", text: t })))])]);
 }
 
 async function emailDepuisIdentifiant(v) {
@@ -174,6 +175,72 @@ function ecranPourquoi(retour) {
   ]), signature());
 }
 
+/* ---------- Voyants lu / non lu ---------- */
+const CLES_VOYANTS = { saviez: ["saviez_vous", "saviez_fiches"], citation: ["citation_semaine"], bilan: ["bilan_mensuel"] };
+async function stampsRubriques() {
+  const toutes = [].concat(...Object.values(CLES_VOYANTS));
+  const { data } = await sb.from("infos").select("cle, contenu, maj").in("cle", toutes);
+  const res = {};
+  for (const [r, cles] of Object.entries(CLES_VOYANTS)) {
+    let m = "";
+    for (const l of data || []) if (cles.includes(l.cle) && l.contenu && String(l.contenu).trim() && l.maj && String(l.maj) > m) m = String(l.maj);
+    res[r] = m;
+  }
+  return res;
+}
+async function marquerLu(rubrique) {
+  try { const s = await stampsRubriques(); if (s[rubrique]) { const v = lire("obs_vus", {}); v[rubrique] = s[rubrique]; ecrire("obs_vus", v); } } catch (e) { /* sans importance */ }
+}
+async function majVoyants(liste) {
+  try {
+    const s = await stampsRubriques(); const vus = lire("obs_vus", {});
+    for (const x of liste) x.voyant.classList.toggle("cache", !s[x.rubrique] || vus[x.rubrique] === s[x.rubrique]);
+  } catch (e) { /* sans importance */ }
+}
+function boutonRubrique(titre, rubrique, action) {
+  const voyant = el("span", { class: "voyant cache", title: "Nouveau contenu" });
+  return { rubrique, voyant, bouton: el("button", { class: "btn btn-secondaire btn-rubrique", type: "button", onclick: action }, [titre, voyant]) };
+}
+
+/* ---------- Qui sommes-nous ? ---------- */
+function quiSommesNous() {
+  const personne = (nom, lignes) => el("div", { class: "equipe-membre" }, [el("strong", { text: nom }), ...lignes.map((t) => el("p", { text: t }))]);
+  return el("details", { class: "fiche qui-sommes-nous" }, [
+    el("summary", {}, ["Qui sommes-nous ?"]),
+    el("div", { class: "fiche-corps" }, [
+      personne("RAUTUREAU Vincent", ["Entraîneur de football professionnel, 6 ans au Bénin", "Création originale, conception et méthodologie", "Formateur et entraîneur professionnel de football"]),
+      personne("GERBER Alexandre", ["Préparateur physique athlétique", "Expert sportif et entraîneur d'athlétisme, 3 ans et demi au Bénin", "Partenaire technique et contributeur à la réflexion", "Réalisation et développement informatique"])
+    ])]);
+}
+
+/* ---------- Citation de la semaine et bilan mensuel ---------- */
+function carteCitation(contenu) {
+  const blocs = String(contenu || "").split(/\n{2,}/).map((x) => x.trim()).filter(Boolean);
+  const kicker = blocs.find((b) => b.startsWith("## "));
+  const autres = blocs.filter((b) => !b.startsWith("## "));
+  return el("section", { class: "carte citation" }, [
+    kicker ? el("div", { class: "citation-theme", text: kicker.slice(3) }) : document.createDocumentFragment(),
+    autres[0] ? el("blockquote", { class: "citation-texte", text: autres[0] }) : document.createDocumentFragment(),
+    ...autres.slice(1).map((t) => el("p", { class: "citation-auteur", text: t }))]);
+}
+const ECRAN_CITATION = { cle: "citation_semaine", titre: "Citation de la semaine", rubrique: "citation", rendu: carteCitation, vide: "La citation de la semaine arrive bientôt.",
+  edition: "Modifier la citation (ligne « ## » = thème, puis la citation, puis l'auteur, chacun séparé par une ligne vide)" };
+const ECRAN_BILAN = { cle: "bilan_mensuel", titre: "Bilan mensuel", rubrique: "bilan", rendu: (t) => el("section", { class: "carte" }, [paragraphes(t)]), vide: "Le bilan du mois arrive bientôt.",
+  edition: "Modifier le bilan du mois (titre : ligne commençant par ##)" };
+async function ecranInfoSimple(profil, o) {
+  const retour = () => (profil ? ecranAccueil(profil) : ecranAuth());
+  racine.replaceChildren(barreTitre(o.titre, retour), el("p", { class: "chargement", text: "Chargement…" }));
+  try {
+    const info = await lireInfo(o.cle);
+    const plein = info.contenu && info.contenu.trim();
+    const cartes = [plein ? o.rendu(info.contenu.trim()) : el("section", { class: "carte" }, [el("p", { class: "vide", text: o.vide })])];
+    if (plein && info.maj) cartes.push(el("p", { class: "petit", text: "Mis à jour le " + jfr(String(info.maj).slice(0, 10)) + "." }));
+    if (profil && profil.role === "staff") cartes.push(editeurInfo(o.cle, { ...info, titre: o.titre }, o.edition, () => ecranInfoSimple(profil, o)));
+    racine.replaceChildren(barreTitre(o.titre, retour), ...cartes, signature());
+    marquerLu(o.rubrique);
+  } catch (err) { racine.replaceChildren(barreTitre(o.titre, retour), el("p", { class: "avertissement", text: messageErreur(err) })); }
+}
+
 /* ---------- Connexion ---------- */
 function ecranAuth() {
   racine.replaceChildren();
@@ -183,9 +250,7 @@ function ecranAuth() {
     el("label", { for: "mdp", text: "Mot de passe" }),
     el("input", { id: "mdp", type: "password", autocomplete: "current-password", required: "" }),
     el("button", { class: "btn", type: "submit", text: "Me connecter" }),
-    el("button", { class: "btn btn-secondaire", type: "button", text: "Mot de passe oublié ?", onclick: () => motDePasseOublie(form) }),
-    el("button", { class: "btn btn-secondaire", type: "button", text: "Pourquoi cette application ?", onclick: () => ecranPourquoi(() => ecranAuth()) }),
-    el("button", { class: "btn btn-secondaire", type: "button", text: "Le saviez-vous ?", onclick: () => ecranSaviez(null) })
+    el("button", { class: "btn btn-secondaire", type: "button", text: "Mot de passe oublié ?", onclick: () => motDePasseOublie(form) })
   ]);
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -202,12 +267,21 @@ function ecranAuth() {
       if (error) throw error;
     } catch (err) { afficherMessage(messageErreur(err), "erreur"); bouton.disabled = false; }
   });
-  racine.append(el("section", { class: "carte" }, [
-    el("div", { class: "nom-appli", text: "Foot In Bénin" }),
-    el("img", { src: "logo-connexion.png", alt: "Logo Ligue 1 : guépard et ballon", class: "logo-connexion" }),
-    el("h1", { text: "Bienvenue" }),
-    el("p", { class: "petit", text: "Outil d'identification des meilleurs joueurs des matchs de championnat, pour le Programme National Élite et la Sélection nationale U23 de football du Bénin." }),
-    form]), signature());
+  const rubriques = [
+    boutonRubrique("Pourquoi cette application ?", null, () => ecranPourquoi(() => ecranAuth())),
+    boutonRubrique("Le saviez-vous ?", "saviez", () => ecranSaviez(null)),
+    boutonRubrique("Citation de la semaine", "citation", () => ecranInfoSimple(null, ECRAN_CITATION)),
+    boutonRubrique("Bilan mensuel", "bilan", () => ecranInfoSimple(null, ECRAN_BILAN))
+  ];
+  racine.append(
+    el("section", { class: "carte entete-marque" }, [
+      el("img", { src: "logo-foot-in-benin.png", alt: "Foot IN Bénin", class: "logo-marque" }),
+      el("p", { class: "petit", text: "Outil d'identification des meilleurs joueurs des matchs de championnat, pour le Programme National Élite et la Sélection nationale U23 de football du Bénin." })]),
+    quiSommesNous(),
+    el("section", { class: "carte rubriques" }, rubriques.map((r) => r.bouton)),
+    el("section", { class: "carte bandeau-ident" }, [el("h2", { text: "Observation des matchs · Identification" }), form]),
+    signature());
+  majVoyants(rubriques.filter((r) => r.rubrique));
 }
 async function motDePasseOublie(form) {
   const ident = form.querySelector("#ident").value.trim();
@@ -322,7 +396,9 @@ function ecranAccueil(profil) {
       el("h2", { text: CHAMP && CHAMP.cle !== "ligue1" ? "Culture foot" : "Ligue 1 et culture foot" }),
       el("div", { class: "grille" }, [
         (CHAMP && CHAMP.cle !== "ligue1") ? document.createDocumentFragment() : tuile("Ligue 1", "infos de la Ligue nationale de football", () => ecranLigue1(profil)),
-        tuile("Le saviez-vous ?", "mis à jour chaque mois", () => ecranSaviez(profil))
+        tuile("Le saviez-vous ?", "une fiche par semaine", () => ecranSaviez(profil)),
+        tuile("Citation de la semaine", "mise à jour chaque semaine", () => ecranInfoSimple(profil, ECRAN_CITATION)),
+        tuile("Bilan mensuel", "mis à jour chaque mois", () => ecranInfoSimple(profil, ECRAN_BILAN))
       ])
     ]),
     estStaff ? el("section", { class: "carte" }, [
@@ -826,6 +902,12 @@ function etatFiche(f) {
   return "vert";
 }
 function paras(t) { return String(t || "").split(/\n{2,}/).map((x) => x.trim()).filter(Boolean); }
+function blocFiche(t) {
+  if (t.startsWith("## ")) return el("h3", { class: "fiche-sous-titre", text: t.slice(3) });
+  const m = t.match(/^\[img:([^|\]]+)\|?([^\]]*)\]$/);
+  if (m) return el("img", { class: "fiche-img", src: m[1].trim(), alt: m[2].trim(), onerror: (e) => e.target.remove() });
+  return el("p", { text: t });
+}
 function ficheSaviez(f, titre, corps) {
   const etat = f.etatForce || etatFiche(f);
   const lib = etat === "or" ? "Nouveauté" : etat === "gris" ? "À venir" : "Disponible";
@@ -835,8 +917,10 @@ function ficheSaviez(f, titre, corps) {
   return el("details", { class: "fiche fiche-" + etat }, [
     el("summary", {}, [pastille, titre || f.q]),
     el("div", { class: "fiche-corps" }, corps || [
-      ...paras(f.r).map((t) => el("p", { text: t })),
+      f.accroche ? el("p", { class: "fiche-accroche", text: f.accroche }) : document.createDocumentFragment(),
+      ...paras(f.r).map(blocFiche),
       pr.length ? el("div", { class: "fiche-pratique" }, [el("strong", { text: "À retenir / application pratique" }), ...pr.map((t) => el("p", { text: t }))]) : document.createDocumentFragment(),
+      f.essentiel ? el("div", { class: "fiche-essentiel" }, [el("strong", { text: "L’essentiel à retenir" }), el("p", { text: f.essentiel })]) : document.createDocumentFragment(),
       f.source ? el("p", { class: "petit fiche-source", text: "Source : " + f.source }) : document.createDocumentFragment()
     ])]);
 }
@@ -863,20 +947,21 @@ function gestionFiches(fiches, apres) {
     const r = el("textarea", { rows: "5", maxlength: "3000", placeholder: "Réponse (une ligne vide entre deux paragraphes)" }); r.value = f.r || "";
     const pr = el("textarea", { rows: "3", maxlength: "3000", placeholder: "À retenir / application pratique (facultatif)" }); pr.value = f.pratique || "";
     const src = el("input", { type: "text", maxlength: "300", placeholder: "Source (auteur, organisme, titre, date)" }); src.value = f.source || "";
+    const ess = el("textarea", { rows: "2", maxlength: "400", placeholder: "L’essentiel à retenir (facultatif)" }); ess.value = f.essentiel || "";
     const statut = el("select", {}, [el("option", { value: "publie", text: "Publiée" }), el("option", { value: "avenir", text: "À venir (grise)" })]); statut.value = f.statut === "avenir" ? "avenir" : "publie";
     const date = el("input", { type: "date" }); date.value = f.date || dateLocale();
     const bouton = el("button", { class: "btn", type: "submit", text: "Enregistrer la fiche" });
     const annuler = el("button", { class: "btn btn-secondaire", type: "button", text: "Annuler", onclick: () => zone.replaceChildren() });
     const form = el("form", { novalidate: "" }, [el("datalist", { id: "themes-fiches" }, themes.map((t) => el("option", { value: t }))),
       el("label", { text: "Thème" }), themeIn, el("label", { text: "Question" }), q, el("label", { text: "Réponse" }), r,
-      el("label", { text: "Application pratique" }), pr, el("label", { text: "Source" }), src,
+      el("label", { text: "Application pratique" }), pr, el("label", { text: "L’essentiel à retenir" }), ess, el("label", { text: "Source" }), src,
       el("label", { text: "Statut" }), statut, el("label", { text: "Date de publication" }), date, bouton, annuler]);
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       if (!themeIn.value.trim() || !q.value.trim()) return afficherMessage("Indique le thème et la question.", "erreur");
       if (statut.value === "publie" && !r.value.trim()) return afficherMessage("Une fiche publiée doit avoir une réponse.", "erreur");
       bouton.disabled = true;
-      const nouv = { id: f.id || "f" + Date.now(), theme: themeIn.value.trim(), q: q.value.trim(), r: r.value.trim(), pratique: pr.value.trim(), source: src.value.trim(), statut: statut.value, date: date.value };
+      const nouv = { ...f, id: f.id || "f" + Date.now(), essentiel: ess.value.trim(), theme: themeIn.value.trim(), q: q.value.trim(), r: r.value.trim(), pratique: pr.value.trim(), source: src.value.trim(), statut: statut.value, date: date.value };
       const liste = fiches.slice(); if (index >= 0) liste[index] = nouv; else liste.push(nouv);
       try { await sauverFiches(liste); afficherMessage("Fiche enregistrée.", "succes"); apres(); }
       catch (err) { afficherMessage(messageErreur(err), "erreur"); bouton.disabled = false; }
@@ -914,6 +999,7 @@ async function ecranSaviez(profil) {
       cartes.push(editeurInfo("saviez_vous", info, "Modifier le texte « Détection et potentiel »", () => ecranSaviez(profil)));
     }
     racine.replaceChildren(barreTitre("Le saviez-vous ?", retour), ...cartes, signature());
+    marquerLu("saviez");
   } catch (err) { racine.replaceChildren(barreTitre("Le saviez-vous ?", retour), el("p", { class: "avertissement", text: messageErreur(err) })); }
 }
 function editeurInfo(cle, info, titre, apres) {

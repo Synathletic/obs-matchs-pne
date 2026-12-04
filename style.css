@@ -210,3 +210,28 @@ textarea:focus { outline: 3px solid var(--orange); outline-offset: 1px; }
 .fiche-gris{border-left-color:#9aa0a6;background:#f4f5f6;padding:12px}
 .fiche-gris .pastille-fiche{background:#6b7280;color:#fff}
 .fiche-titre-gris{font-weight:600;color:#555}
+
+.entete-marque{text-align:center}
+.logo-marque{display:block;margin:0 auto 10px;width:min(52%,190px);height:auto}
+.qui-sommes-nous summary{font-size:1.05rem;color:var(--bleu);text-align:center}
+.equipe-membre{margin:10px 0;padding-bottom:8px;border-bottom:1px solid #e6efe9}
+.equipe-membre:last-child{border-bottom:0}
+.equipe-membre strong{color:var(--bleu);letter-spacing:.3px}
+.rubriques{display:flex;flex-direction:column;gap:10px}
+.rubriques .btn{margin:0}
+.btn-rubrique{position:relative;display:flex;align-items:center;justify-content:center;gap:10px}
+.voyant{display:inline-block;width:12px;height:12px;border-radius:50%;background:#e8112d;box-shadow:0 0 0 3px rgba(232,17,45,.22);flex:none}
+.bandeau-ident{border-top:5px solid var(--bleu)}
+.bandeau-ident h2{margin-top:0;color:var(--bleu);text-align:center}
+.citation{text-align:center;border-top:5px solid #FCD116}
+.citation-theme{font-size:.8rem;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--bleu)}
+.citation-texte{margin:16px 6px;padding:0;font-size:1.25rem;line-height:1.45;font-style:italic;font-weight:600;color:#14213d}
+.citation-auteur{font-weight:800;color:var(--rouge);margin:6px 0 0}
+.fiche-accroche{font-weight:800;color:var(--bleu);font-size:1.05rem}
+.fiche-sous-titre{margin:1.1em 0 .2em;color:var(--bleu);font-size:1rem}
+.fiche-img{display:block;max-width:100%;height:auto;margin:10px auto;border-radius:8px}
+.fiche-essentiel{background:#fff4bf;border-left:5px solid #FCD116;border-radius:8px;padding:8px 12px;margin:12px 0}
+.signature .partenaires{margin-top:14px;padding:10px 8px;border-radius:10px;background:#eaf5ee;border:1px solid #cfe5d7}
+.partenaires-titre{font-weight:800;color:var(--bleu);text-transform:uppercase;letter-spacing:.6px;font-size:.78rem;margin-bottom:6px}
+.partenaires-liste{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.partenaire{background:#fff;border:1px solid #cfe5d7;border-radius:99px;padding:4px 10px;font-weight:700;color:#14213d;font-size:.78rem}
