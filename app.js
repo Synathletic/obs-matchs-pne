@@ -91,7 +91,7 @@ function barreTitre(titre, retour) {
 function signature() {
   return el("div", { class: "signature" }, [el("div", { text: "Concepteurs :" }), el("div", { text: "Alexandre GERBER" }), el("div", { text: "Vincent RAUTUREAU" }),
     el("div", { class: "partenaires" }, [el("div", { class: "partenaires-titre", text: "Partenaires" }),
-      el("div", { class: "partenaires-logos" }, [["logo-ministere.png", "Ministère des Sports et de l’Engagement civique, République du Bénin", "logo-ministere"], [null, "Ligue de Football Professionnelle du Bénin", ""], ["logo-fbf.png", "Fédération Béninoise de Football", ""]].map(([f, alt, c]) =>
+      el("div", { class: "partenaires-logos" }, [["logo-ministere.png", "Ministère des Sports et de l’Engagement civique, République du Bénin", "logo-ministere"], ["logo-lfpb.png", "Ligue de Football Professionnelle du Bénin", "logo-lfpb"], ["logo-fbf.png", "Fédération Béninoise de Football", ""]].map(([f, alt, c]) =>
         f ? el("img", { src: f, alt, title: alt, class: "partenaire-logo " + c }) : el("div", { class: "partenaire", text: alt })))])]);
 }
 
