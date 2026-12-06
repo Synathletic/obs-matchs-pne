@@ -210,8 +210,8 @@ function quiSommesNous() {
   return el("details", { class: "fiche qui-sommes-nous" }, [
     el("summary", {}, ["Qui sommes-nous ?"]),
     el("div", { class: "fiche-corps" }, [
-      personne("RAUTUREAU Vincent", ["Entraîneur de football professionnel, 6 ans au Bénin", "Création originale, conception et méthodologie", "Formateur et entraîneur professionnel de football"], "photo-vincent.jpg", "VR"),
-      personne("GERBER Alexandre", ["Préparateur physique athlétique", "Expert sportif et entraîneur d'athlétisme, 3 ans et demi au Bénin", "Partenaire technique et contributeur à la réflexion", "Réalisation et développement informatique"], "photo-alexandre.jpg", "AG")
+      personne("⚽ RAUTUREAU Vincent", ["Entraîneur / Formateur professionnel de football","5 années au Bénin (entraîneur de Dadjè FC et Manager général des sélections nationales de catégories d’âges H/F)","🇧🇯 Création, conception et méthodologie de FOOT IN BÉNIN"], "photo-vincent.jpg", "VR"),
+      personne("⚽ GERBER Alexandre", ["Préparateur physique athlétique football individuel (joueurs en formation et internationaux, et arbitres de football)","Entraîneur d’athlétisme professionnel et formateur de coachs","3 ans et demi au Bénin (expert sportif du ministère des Sports, entraîneur national sprint-haies d’athlétisme, et collaborations sur différents projets avec Vincent RAUTUREAU)","🇧🇯 Partenaire technique et contributeur à la réalisation et au développement informatique de FOOT IN BÉNIN"], "photo-alexandre.jpg", "AG")
     ])]);
 }
 
