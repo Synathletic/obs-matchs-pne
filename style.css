@@ -241,6 +241,7 @@ textarea:focus { outline: 3px solid var(--orange); outline-offset: 1px; }
 .partenaires-logos{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
 .partenaire-logo{height:52px;width:auto;max-width:44%;object-fit:contain;background:#fff;border-radius:8px;padding:4px}
 .partenaire-logo.logo-ministere{height:48px}
+.partenaire-logo.logo-lfpb{height:76px;padding:3px 8px}
 .equipe-membre{display:flex;gap:12px;align-items:flex-start}
 .equipe-texte{flex:1;min-width:0}
 .photo-membre{flex:0 0 84px;width:84px;height:104px;border-radius:12px;overflow:hidden;background:#eaf5ee;border:2px solid var(--bleu);position:relative}
