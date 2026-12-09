@@ -1135,5 +1135,15 @@ boutonDeconnexion.addEventListener("click", async () => {
   BASE = null; CHAMP = null; await demarrer();
 });
 if (sb) sb.auth.onAuthStateChange((evt) => { if (evt === "SIGNED_IN" || evt === "SIGNED_OUT" || evt === "PASSWORD_RECOVERY") setTimeout(demarrer, 0); });
+// Déconnexion automatique après 45 minutes sans activité
+const DELAI_INACTIVITE = 45 * 60 * 1000;
+let derniereActivite = Date.now();
+function verifierInactivite() {
+  if (sb && Date.now() - derniereActivite > DELAI_INACTIVITE) { derniereActivite = Date.now(); sb.auth.signOut({ scope: "local" }).catch(() => { /* déjà déconnecté */ }); }
+}
+["pointerdown", "keydown", "touchstart", "scroll"].forEach((t) => window.addEventListener(t, () => { derniereActivite = Date.now(); }, { passive: true, capture: true }));
+setInterval(verifierInactivite, 30000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") verifierInactivite(); });
+
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 demarrer();
