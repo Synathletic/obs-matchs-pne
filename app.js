@@ -10,7 +10,9 @@ const zoneMessage = document.getElementById("message");
 const boutonDeconnexion = document.getElementById("btn-menu-deconnexion");
 
 let sb = null;
-try { sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY); }
+// Déconnexion obligatoire à la fermeture de l'application : la session reste en mémoire de l'onglet (sessionStorage), jamais sur le disque.
+try { Object.keys(localStorage).filter((k) => k.startsWith("sb-")).forEach((k) => localStorage.removeItem(k)); } catch (e) { /* sans importance */ }
+try { sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_PUBLISHABLE_KEY, { auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true } }); }
 catch (e) { racine.textContent = "Impossible de charger l'application. Vérifie ta connexion internet puis recharge la page."; }
 
 const FONCTIONS = ["Coach de club", "DTN", "DTN adjoint", "Sélectionneur U15", "Sélectionneur U17", "Sélectionneur U20",
