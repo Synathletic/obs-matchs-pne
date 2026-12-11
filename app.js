@@ -405,11 +405,73 @@ function ecranAccueil(profil) {
         tuile("Joueurs identifiés", "classement et détail", () => ecranBase(profil)),
         tuile("Matchs observés", "par date", () => ecranMatchs(profil)),
         tuile("Observateurs", "comptes et rôles", () => ecranObservateurs(profil)),
-        tuile("Ouverture des observations", MODE_FENETRE === "ouvert" ? "forcée : ouvert" : MODE_FENETRE === "ferme" ? "forcée : fermé" : "automatique (week-end)", () => ecranFenetre(profil))
+        tuile("Ouverture des observations", MODE_FENETRE === "ouvert" ? "forcée : ouvert" : MODE_FENETRE === "ferme" ? "forcée : fermé" : "automatique (week-end)", () => ecranFenetre(profil)),
+        tuile("Test programmation", "citation, question et réponse de la semaine", () => ecranTestProg(profil))
       ])
     ]) : null,
     signature()
   );
+}
+
+/* ---------- Test programmation hebdomadaire (staff) ---------- */
+function dateBenin(iso) { return new Date(iso).toLocaleString("fr-FR", { timeZone: "Africa/Porto-Novo", weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }); }
+async function ecranTestProg(profil) {
+  const retour = () => ecranAccueil(profil);
+  racine.replaceChildren(barreTitre("Test programmation", retour), el("p", { class: "chargement", text: "Chargement…" }));
+  try {
+    const rp = await sb.from("programmation").select("semaine, citation, signature, thematique, question, publie_le, revele_le, statut").order("semaine");
+    if (rp.error) throw rp.error;
+    const rr = await sb.from("programmation_reponses").select("semaine, titre");
+    if (rr.error) throw rr.error;
+    const rl = await sb.from("lectures_fiches").select("semaine");
+    if (rl.error) throw rl.error;
+    const dispo = new Map((rr.data || []).map((x) => [x.semaine, x.titre]));
+    const ouverts = new Set((rl.data || []).map((x) => x.semaine));
+    const cartes = (rp.data || []).map((p) => {
+      const zone = el("div", {});
+      const pastille = (couleur) => el("span", { style: "display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;vertical-align:middle;background:" + couleur });
+      const etat = el("p", {});
+      const majEtat = () => {
+        const estDispo = dispo.has(p.semaine);
+        const estOuvert = ouverts.has(p.semaine);
+        const couleur = !estDispo ? "#A4A8AC" : estOuvert ? "#008751" : "#E58A22";
+        const texte = !estDispo ? "Réponse disponible " + dateBenin(p.revele_le) + " (heure du Bénin)" : estOuvert ? "Réponse ouverte, consultable à nouveau" : "Réponse disponible, pas encore ouverte";
+        etat.replaceChildren(pastille(couleur), texte);
+      };
+      majEtat();
+      const bouton = el("button", { class: "btn", type: "button", text: "Voir la réponse", onclick: async () => {
+        bouton.disabled = true;
+        const r = await sb.from("programmation_reponses").select("titre, html").eq("semaine", p.semaine).maybeSingle();
+        if (r.error || !r.data) { bouton.disabled = false; zone.replaceChildren(el("p", { class: "avertissement", text: "La réponse n'est pas encore disponible." })); return; }
+        const cadre = document.createElement("iframe");
+        cadre.setAttribute("sandbox", "allow-same-origin");
+        cadre.setAttribute("title", "Réponse");
+        cadre.style.cssText = "width:100%;border:0;min-height:320px";
+        cadre.onload = () => { try { cadre.style.height = cadre.contentDocument.documentElement.scrollHeight + 20 + "px"; } catch (e) { /* hauteur par défaut */ } };
+        cadre.srcdoc = r.data.html;
+        zone.replaceChildren(cadre);
+        bouton.remove();
+        if (!ouverts.has(p.semaine)) {
+          await sb.from("lectures_fiches").upsert({ semaine: p.semaine }, { onConflict: "user_id,semaine", ignoreDuplicates: true });
+          ouverts.add(p.semaine);
+          majEtat();
+        }
+      } });
+      return el("section", { class: "carte" }, [
+        el("div", { class: "citation-theme", text: "Des mots pour grandir" }),
+        el("blockquote", { class: "citation-texte", text: p.citation }),
+        el("p", { class: "citation-auteur", text: p.signature }),
+        el("h2", { text: "Le saviez-vous ? — " + p.thematique }),
+        el("p", { text: p.question }),
+        etat,
+        dispo.has(p.semaine) ? bouton : document.createDocumentFragment(),
+        zone,
+        el("p", { class: "petit", text: "Test réservé au staff · statut : " + p.statut + " · publiée " + dateBenin(p.publie_le) })
+      ]);
+    });
+    racine.replaceChildren(barreTitre("Test programmation", retour),
+      ...(cartes.length ? cartes : [el("p", { class: "avertissement", text: "Aucune semaine visible pour le moment." })]), signature());
+  } catch (err) { racine.replaceChildren(barreTitre("Test programmation", retour), el("p", { class: "avertissement", text: messageErreur(err) })); }
 }
 
 /* ---------- Nouvelle observation ---------- */
