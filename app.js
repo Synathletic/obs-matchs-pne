@@ -162,19 +162,19 @@ function ecranPourquoi(retour) {
   dessin.innerHTML = SVG_GUEPARD;
   racine.append(Object.assign(barreTitre("Pourquoi cette application ?", retour), { className: "barre-titre centre" }), el("section", { class: "carte pourquoi" }, [
     dessin,
-    el("h1", { text: "Bienvenue sur l'application d'observation du football béninois" }),
+    el("h1", { text: "Bienvenue sur l'application d'observation des matchs de football au BÉNIN" }),
     el("p", { class: "accroche", text: "Ensemble, identifions les talents de demain !" }),
     p("Bienvenue et merci de participer à cette démarche d'observation et de valorisation des joueurs du championnat béninois."),
     h("Pourquoi cette application ?"),
-    p("Permettre aux entraîneurs, sélectionneurs, membres de la DTN et Conseillers Techniques Régionaux d'identifier et de mettre en lumière les joueurs les plus performants de chaque rencontre."),
+    p("Permettre aux entraîneurs, sélectionneurs, membres de la DTN et Conseillers Techniques Régionaux d'identifier et de mettre en lumière les joueurs les plus performants lors de chaque rencontre."),
     h("Comment ça fonctionne ?"),
-    el("ul", {}, ["Sélectionnez le match auquel vous avez assisté.", "Identifiez de 0 à 5 joueurs qui vous ont particulièrement marqué.", "Renseignez leur numéro de maillot et leurs critères d'évaluation.", "Validez et transmettez vos observations."].map((t) => el("li", { text: t }))),
+    el("ul", {}, ["Sélectionnez le match auquel vous avez assisté.", "Identifiez de 0 à 5 joueurs qui vous ont été particulièrement déterminants.", "Renseignez leur numéro de maillot et leurs critères d'évaluation.", "Validez et transmettez vos observations."].map((t) => el("li", { text: t }))),
     p("Chaque observateur apporte son propre regard et contribue à enrichir une base de données nationale."),
     h("À quoi ça va servir ?"),
-    p("Centraliser les observations des matchs afin de constituer un véritable vivier de joueurs à potentiel pour les sélections nationales et le Programme National Élite (U23, U20, U17 et U15)."),
+    p("Centraliser les observations des matchs afin de constituer un véritable vivier de joueurs/joueuses à potentiel pour les sélections nationales et le Programme National Élite (U23, U20, U17 et U15)."),
     p("Votre regard compte. Votre observation peut révéler un talent de demain."),
     p("Merci pour votre engagement au service du développement du football béninois."),
-    el("p", { class: "conclusion", text: "Ensemble, formons aujourd'hui les Guépards de demain !" })
+    el("p", { class: "conclusion", text: "Ensemble, formons aujourd'hui les Guépards et les Amazones de demain !" })
   ]), signature());
 }
 
