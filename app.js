@@ -923,7 +923,12 @@ function ficheSaviez(f, titre, corps) {
       f.source ? el("p", { class: "petit fiche-source", text: "Source : " + f.source }) : document.createDocumentFragment()
     ])]);
 }
+const THEMES_RETIRES = ["Intelligence tactique", "Préparation et programmation athlétique", "Arbitrage et lois du jeu", "Le football en mouvement"];
 async function lireFiches() {
+  const toutes = await lireFichesBrutes();
+  return toutes.filter((f) => !THEMES_RETIRES.includes(f.theme));
+}
+async function lireFichesBrutes() {
   try {
     const info = await lireInfo("saviez_fiches");
     const t = info.contenu && info.contenu.trim();
