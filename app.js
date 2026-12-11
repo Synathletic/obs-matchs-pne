@@ -514,9 +514,10 @@ function ecranNouvelle(profil) {
   const form = el("form", { novalidate: "" }, [
     el("label", { for: "dom", text: "Équipe 1 (à domicile)" }), selDom,
     el("label", { for: "ext", text: "Équipe 2 (à l'extérieur)" }), selExt,
-    el("h2", { text: "Joueurs qui t'ont marqué (de 0 à 5)" }),
+    el("h2", { text: "Joueurs déterminants (de 0 à 5)" }),
     el("div", { class: "avertissement" }, [
-      el("strong", { text: "⚠️ CONSEIL IMPORTANT : 1 seul enregistrement par match" }),
+      el("div", {}, [el("strong", { text: "⚠️ CONSEIL IMPORTANT :" })]),
+      el("div", {}, [el("strong", { class: "conseil-fort", text: "1 seul enregistrement par match" })]),
       el("p", { class: "petit", text: "Tu ne peux enregistrer ton observation qu'une seule fois. Prends le temps de réfléchir avant de valider." }),
       el("p", { class: "petit", text: "🕛 Tu peux valider tes observations jusqu'au lundi à midi (12h00), le lendemain du week-end de championnat. Ensuite, l'accès est bloqué jusqu'à la prochaine journée." }),
       el("details", {}, [el("summary", { text: "Lire le conseil complet" }),
@@ -525,8 +526,8 @@ function ecranNouvelle(profil) {
           el("li", { text: "de ne pas te précipiter ;" }),
           el("li", { text: "de bien réfléchir et d'analyser le match au calme et avec du recul ;" }),
           el("li", { text: "de te remémorer la rencontre observée afin d'en extraire les joueurs les plus influents et performants sur ce match (poste, qualités…)." })]),
-        el("p", { class: "petit", text: "Merci d'avance pour ta participation. Le Bénin 🇧🇯 compte sur toi. MERCI" })])]),
-    el("p", { class: "petit", text: "De 0 à 5 joueurs. Ce n'est pas une obligation : si aucun joueur ne t'a marqué, valide sans joueur (0) ; si tu n'as vu qu'un ou deux bons joueurs, n'en désigne que un ou deux. Une fois validées, tes désignations ne peuvent plus être modifiées ni supprimées." }),
+        el("p", { class: "petit", text: "Merci d'avance pour ta participation. Le Bénin 🇧🇯 compte sur toi." })])]),
+    el("p", { class: "petit", text: "De 0 à 5 joueurs. Ce n'est pas une obligation : si tu n'as vu aucun joueur alors valide (0) joueur ; si tu n'as vu qu'un ou deux bons joueurs n'en désigne que un ou deux. Une fois validées, tes désignations ne peuvent plus être modifiées ni supprimées." }),
     zoneJoueurs, boutonAjout, boutonEnvoi
   ]);
   form.addEventListener("input", sauverBrouillon);
