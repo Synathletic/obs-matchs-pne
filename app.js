@@ -223,7 +223,7 @@ function carteCitation(contenu) {
   const kicker = blocs.find((b) => b.startsWith("## "));
   const autres = blocs.filter((b) => !b.startsWith("## "));
   return el("section", { class: "carte citation" }, [
-    kicker ? el("div", { class: "citation-theme", text: kicker.slice(3) }) : document.createDocumentFragment(),
+    el("div", { class: "citation-theme", text: "Des mots pour grandir" }),
     autres[0] ? el("blockquote", { class: "citation-texte", text: autres[0] }) : document.createDocumentFragment(),
     ...autres.slice(1).map((t) => el("p", { class: "citation-auteur", text: t }))]);
 }
