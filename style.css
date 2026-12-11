@@ -249,3 +249,4 @@ textarea:focus { outline: 3px solid var(--orange); outline-offset: 1px; }
 .photo-membre::before{content:attr(data-ini);position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:1.4rem;color:var(--bleu)}
 .photo-membre img{position:relative;width:100%;height:100%;object-fit:cover;object-position:top;display:block}
 .partenaires-logos .partenaire-logo{height:68px;width:auto;max-width:100%;padding:4px 6px}
+.avertissement .conseil-fort{display:inline-block;font-size:1.2rem;margin:2px 0 8px;color:#b3261e}
