@@ -386,10 +386,6 @@ function ecranAccueil(profil) {
       el("p", { class: "petit", text: estStaff ? " Consulte la base des joueurs identifiés après chaque match." : " Après un match, désigne les joueurs qui t'ont marqué (de 0 à 5 joueurs)." })
     ]),
     el("section", { class: "carte" }, [
-      el("h2", { text: "Pourquoi cette application ?" }),
-      el("div", { class: "grille" }, [tuile("Pourquoi ?", "le sens de l'application", () => ecranPourquoi(() => ecranAccueil(profil)))])
-    ]),
-    el("section", { class: "carte" }, [
       el("h2", { text: "Mes observations" }),
       el("div", { class: "grille" }, [
         tuile("Nouvelle observation", (estStaff || fenetreObs()) ? "jusqu'au lundi 12h00" : "fermée jusqu'à vendredi", async () => { await chargerModeFenetre(); ecranNouvelle(profil); }),
@@ -400,8 +396,6 @@ function ecranAccueil(profil) {
       el("h2", { text: CHAMP && CHAMP.cle !== "ligue1" ? "Culture foot" : "Ligue 1 et culture foot" }),
       el("div", { class: "grille" }, [
         (CHAMP && CHAMP.cle !== "ligue1") ? document.createDocumentFragment() : tuile("Ligue 1", "infos de la Ligue nationale de football", () => ecranLigue1(profil)),
-        tuile("Le saviez-vous ?", "une fiche par semaine", () => ecranSaviez(profil)),
-        tuile("Citation de la semaine", "mise à jour chaque semaine", () => ecranInfoSimple(profil, ECRAN_CITATION)),
         tuile("Bilan mensuel", "mis à jour chaque mois", () => ecranInfoSimple(profil, ECRAN_BILAN))
       ])
     ]),
