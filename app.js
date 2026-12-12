@@ -33,20 +33,52 @@ const MAX_JOUEURS = 5;
 const CLE_BROUILLON = "obs_brouillon_v1";
 
 /* ---------- Utilitaires ---------- */
+/* ---------- Féminisation des textes (championnats féminins) ---------- */
+let FEM_ON = false;
+const REGLES_FEM = [
+  [/qu'un ou deux bons joueurs n'en désigne que un ou deux/g, "qu'une ou deux bonnes joueuses n'en désigne que une ou deux"],
+  [/\bJoueurs identifiés/g, "Joueuses identifiées"],
+  [/joueur\(s\) identifié\(s\)/g, "joueuse(s) identifiée(s)"],
+  [/joueur\(s\) enregistré\(s\)/g, "joueuse(s) enregistrée(s)"],
+  [/\b([Jj])oueur étranger/g, "$1oueuse étrangère"],
+  [/\bJoueur non trouvé/g, "Joueuse non trouvée"],
+  [/\bAucun joueur désigné/g, "Aucune joueuse désignée"],
+  [/\baucun joueur désigné/g, "aucune joueuse désignée"],
+  [/\bAucun joueur/g, "Aucune joueuse"],
+  [/\baucun joueur/g, "aucune joueuse"],
+  [/\bLe joueur\b/g, "La joueuse"], [/\ble joueur\b/g, "la joueuse"],
+  [/\bdu joueur\b/g, "de la joueuse"], [/\bau joueur\b/g, "à la joueuse"],
+  [/\bUn joueur\b/g, "Une joueuse"], [/\bun joueur\b/g, "une joueuse"],
+  [/\bCe joueur\b/g, "Cette joueuse"], [/\bce joueur\b/g, "cette joueuse"],
+  [/les joueurs les plus influents et performants/g, "les joueuses les plus influentes et performantes"],
+  [/\bJoueurs\b/g, "Joueuses"], [/\bjoueurs\b/g, "joueuses"], [/\bJoueur\b/g, "Joueuse"], [/\bjoueur\b/g, "joueuse"],
+  [/Joueuses déterminants/g, "Joueuses déterminantes"],
+  [/joueuses identifiés/g, "joueuses identifiées"],
+  [/est indiqué deux fois/g, "est indiquée deux fois"],
+  [/^Gardien$/, "Gardienne"], [/^Défenseur central$/, "Défenseure centrale"], [/^Latéral$/, "Latérale"], [/^Attaquant$/, "Attaquante"],
+  [/^Déterminant$/, "Déterminante"], [/Déterminant pour son équipe/g, "Déterminante pour son équipe"]
+];
+function fem(t) {
+  if (!FEM_ON || !CHAMP || CHAMP.visuel !== "amazone" || typeof t !== "string") return t;
+  let s = t;
+  for (const [r, x] of REGLES_FEM) s = s.replace(r, x);
+  return s;
+}
+
 function el(tag, attrs = {}, enfants = []) {
   const n = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (k === "class") n.className = v;
-    else if (k === "text") n.textContent = v;
+    else if (k === "text") n.textContent = fem(v);
     else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
-    else n.setAttribute(k, v);
+    else n.setAttribute(k, (k === "placeholder" || k === "aria-label" || k === "title") ? fem(v) : v);
   }
-  for (const e of [].concat(enfants)) n.append(e instanceof Node ? e : document.createTextNode(e));
+  for (const e of [].concat(enfants)) n.append(e instanceof Node ? e : document.createTextNode(fem(e)));
   return n;
 }
 let minuteurMessage = null;
 function afficherMessage(texte, type = "info") {
-  zoneMessage.textContent = texte;
+  zoneMessage.textContent = fem(texte);
   zoneMessage.className = "message " + type;
   clearTimeout(minuteurMessage);
   minuteurMessage = setTimeout(() => zoneMessage.classList.add("cache"), 6000);
@@ -360,7 +392,7 @@ function ecranChampionnats(profil) {
   const permis = champsAutorises(profil).map((c) => c.cle);
   const tuiles = CHAMPIONNATS.map((c) => { const autorise = permis.includes(c.cle);
     return el("button", { class: "champ-tuile", type: "button", style: "--c:" + c.couleur + ";position:relative" + (autorise ? "" : ";opacity:.6"), onclick: () => {
-      if (!["ligue1", "ligue2"].includes(c.cle)) return afficherMessage(c.nom + " : bientôt disponible.", "info");
+      if (!["ligue1", "ligue2", "f1"].includes(c.cle)) return afficherMessage(c.nom + " : bientôt disponible.", "info");
       if (!autorise) return afficherMessage("Accès non autorisé à ce championnat. Demande l'autorisation au staff.", "erreur");
       CHAMP = c; BASE = null; ecranAccueil(profil); } }, [
       autorise ? "" : el("span", { text: "🔒", style: "position:absolute;top:6px;right:8px;font-size:16px" }),
@@ -535,7 +567,7 @@ function ecranNouvelle(profil) {
       if (mon !== jeton) return;
       const j = data && data[0];
       if (j) { apercu.textContent = "→ " + j.nom + " " + j.prenom + (j.etranger ? " (" + (j.nationalite || "étranger") + ")" : ""); if (j.etranger) etr.checked = true; }
-      else apercu.textContent = "Joueur non trouvé dans la liste des effectifs : vérifie le numéro et l'équipe.";
+      else apercu.textContent = fem("Joueur non trouvé dans la liste des effectifs : vérifie le numéro et l'équipe.");
     }
     num.addEventListener("input", majApercu); selClub.addEventListener("change", majApercu);
     bloc.append(el("div", { class: "ligne-haut" }, [titre, retirer]),
@@ -551,7 +583,7 @@ function ecranNouvelle(profil) {
     majApercu();
   }
   function renumeroter() {
-    [...zoneJoueurs.children].forEach((b, i) => { b.querySelector("h3").textContent = "Joueur " + (i + 1); });
+    [...zoneJoueurs.children].forEach((b, i) => { b.querySelector("h3").textContent = fem("Joueur " + (i + 1)); });
     boutonAjout.classList.toggle("cache", zoneJoueurs.children.length >= MAX_JOUEURS);
   }
   function lireFormulaire(brut) {
@@ -748,7 +780,7 @@ async function ecranBase(profil) {
     if (selPoste.value) liste = liste.filter((g) => g.poste && (g.poste === selPoste.value || (!POSTE_LIB[g.poste.toLowerCase()] && false) || (["GB", "DEF", "MIL", "ATT"].includes(g.poste) && POSTE_GROUPE[g.poste] === POSTE_GROUPE[selPoste.value])));
     if (naissDe.value || naissA.value) liste = liste.filter((g) => { const d = g.ref && g.ref.date_naissance; return d && (!naissDe.value || d >= naissDe.value) && (!naissA.value || d <= naissA.value); });
     liste.sort((a, b) => b.obs - a.obs || b.votes - a.votes || (b.derniere > a.derniere ? 1 : -1));
-    resume.textContent = liste.length + " joueur(s) identifié(s) · " + liste.reduce((s, g) => s + g.votes, 0) + " désignation(s)";
+    resume.textContent = fem(liste.length + " joueur(s) identifié(s) · " + liste.reduce((s, g) => s + g.votes, 0) + " désignation(s)");
     zoneListe.replaceChildren(...(liste.length ? liste.map((g) => el("button", { class: "ligne-athlete", type: "button", onclick: () => ecranJoueur(profil, g.club, g.numero) }, [
       el("div", { class: "ligne-haut" }, [
         el("div", {}, [el("span", { class: "numero", text: String(g.numero) }), el("strong", { text: g.ref ? nomJoueur(g.ref) : "Joueur hors liste" }),
@@ -1206,6 +1238,21 @@ function verifierInactivite() {
 ["pointerdown", "keydown", "touchstart", "scroll"].forEach((t) => window.addEventListener(t, () => { derniereActivite = Date.now(); }, { passive: true, capture: true }));
 setInterval(verifierInactivite, 30000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") verifierInactivite(); });
+
+// Féminisation : active uniquement sur les écrans d'observation et de base des joueuses
+(() => {
+  const avec = ["ecranAccueil", "ecranNouvelle", "ecranMesObservations", "ecranBase", "ecranJoueur", "ecranMatchs", "ecranClubs"];
+  const sans = ["ecranPourquoi", "ecranInfoSimple", "ecranAuth", "ecranConsentement", "ecranChampionnats", "ecranTestProg", "ecranObservateurs", "ecranFenetre", "ecranSaviez", "ecranLigue1", "ecranSaisieStats"];
+  for (const [noms, etat] of [[avec, true], [sans, false]]) {
+    for (const n of noms) {
+      const f = window[n];
+      if (typeof f !== "function") continue;
+      window[n] = function (...a) { FEM_ON = etat; return f.apply(this, a); };
+    }
+  }
+  const confirmerOrigine = window.confirm.bind(window);
+  window.confirm = (m) => confirmerOrigine(fem(m));
+})();
 
 if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 demarrer();
