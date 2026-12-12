@@ -392,7 +392,7 @@ function ecranChampionnats(profil) {
   const permis = champsAutorises(profil).map((c) => c.cle);
   const tuiles = CHAMPIONNATS.map((c) => { const autorise = permis.includes(c.cle);
     return el("button", { class: "champ-tuile", type: "button", style: "--c:" + c.couleur + ";position:relative" + (autorise ? "" : ";opacity:.6"), onclick: () => {
-      if (!["ligue1", "ligue2", "f1"].includes(c.cle)) return afficherMessage(c.nom + " : bientôt disponible.", "info");
+      if (!["ligue1", "ligue2", "f1", "f2"].includes(c.cle)) return afficherMessage(c.nom + " : bientôt disponible.", "info");
       if (!autorise) return afficherMessage("Accès non autorisé à ce championnat. Demande l'autorisation au staff.", "erreur");
       CHAMP = c; BASE = null; ecranAccueil(profil); } }, [
       autorise ? "" : el("span", { text: "🔒", style: "position:absolute;top:6px;right:8px;font-size:16px" }),
