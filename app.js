@@ -312,7 +312,7 @@ function ecranAuth() {
   racine.append(
     el("section", { class: "carte entete-marque" }, [
       el("img", { src: "logo-foot-in-benin.png", alt: "Foot IN Bénin", class: "logo-marque" }),
-      el("p", { class: "petit", text: "Outils d’identification des meilleurs joueurs de football des championnats béninois et partage de connaissances." })]),
+      el("p", { class: "petit", text: "Outils d’identification des meilleurs joueurs et meilleures joueuses de football des championnats béninois et partage de connaissances." })]),
     quiSommesNous(),
     el("section", { class: "carte rubriques" }, rubriques.map((r) => r.bouton)),
     el("section", { class: "carte bandeau-ident" }, [el("h2", { text: "Observation des matchs · Identification" }), form]),
