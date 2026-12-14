@@ -237,6 +237,23 @@ function boutonRubrique(titre, rubrique, action) {
   return { rubrique, voyant, bouton: el("button", { class: "btn btn-secondaire btn-rubrique", type: "button", onclick: action }, [titre, voyant]) };
 }
 
+/* ---------- Ressources bonus ---------- */
+const RESSOURCES_VERSION = "2026-12-14"; // changer cette date fait reapparaitre la pastille rouge "nouveau"
+const LIEN_FIFA = "https://learning.fifatrainingcentre.com/login/index.php";
+function voyantRessources(voyant) {
+  try { const vus = lire("obs_vus", {}); voyant.classList.toggle("cache", vus.ressources === RESSOURCES_VERSION); } catch (e) { /* sans importance */ }
+}
+function ecranRessources(retour) {
+  const vus = lire("obs_vus", {}); vus.ressources = RESSOURCES_VERSION; ecrire("obs_vus", vus);
+  racine.replaceChildren(barreTitre("Ressources bonus", retour), el("section", { class: "carte" }, [
+    el("h2", { text: "Plateforme de formation en ligne de la FIFA" }),
+    el("p", { text: "Un bon coach ne cesse jamais d’apprendre. Ses joueurs et ses joueuses progressent quand il progresse lui-même." }),
+    el("p", { text: "Entraîneurs, éducateurs, sélectionneurs : profitez de la plateforme de formation en ligne de la FIFA pour enrichir vos séances, affiner votre regard sur le jeu et faire grandir vos équipes." }),
+    el("p", { text: "Connectez-vous ou créez votre compte, puis choisissez les formations qui vous correspondent." }),
+    el("a", { class: "btn", href: LIEN_FIFA, target: "_blank", rel: "noopener noreferrer", style: "display:block;text-align:center;text-decoration:none", text: "Accéder à la plateforme de formation FIFA" })
+  ]), signature());
+}
+
 /* ---------- Qui sommes-nous ? ---------- */
 function quiSommesNous() {
   const photo = (f, ini) => { const cadre = el("div", { class: "photo-membre", "data-ini": ini }); const im = el("img", { src: f, alt: "" }); im.onerror = () => im.remove(); cadre.append(im); return cadre; };
@@ -307,7 +324,8 @@ function ecranAuth() {
     boutonRubrique("Pourquoi cette application ?", null, () => ecranPourquoi(() => ecranAuth())),
     boutonRubrique("Le saviez-vous ?", "saviez", () => ecranSaviez(null)),
     boutonRubrique("Citation de la semaine", "citation", () => ecranInfoSimple(null, ECRAN_CITATION)),
-    boutonRubrique("Bilan mensuel", "bilan", () => ecranInfoSimple(null, ECRAN_BILAN))
+    boutonRubrique("Bilan mensuel", "bilan", () => ecranInfoSimple(null, ECRAN_BILAN)),
+    boutonRubrique("Ressources bonus", null, () => ecranRessources(() => ecranAuth()))
   ];
   racine.append(
     el("section", { class: "carte entete-marque" }, [
@@ -318,6 +336,7 @@ function ecranAuth() {
     el("section", { class: "carte bandeau-ident" }, [el("h2", { text: "Observation des matchs · Identification" }), form]),
     signature());
   majVoyants(rubriques.filter((r) => r.rubrique));
+  voyantRessources(rubriques[rubriques.length - 1].voyant);
 }
 async function motDePasseOublie(form) {
   const ident = form.querySelector("#ident").value.trim();
