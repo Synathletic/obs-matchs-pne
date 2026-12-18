@@ -151,6 +151,8 @@ const CHAMPIONNATS = [
   { cle: "f2", nom: "Ligue 2 féminine", competition: "Ligue 2 féminine", couleur: "#003087", visuel: "amazone" }
 ];
 let CHAMP = null;
+const joueursLibres = () => !!(CHAMP && ["f2", "ligue3", "d4u17"].includes(CHAMP.cle));
+const equipesLibres = () => !!(CHAMP && ["ligue3", "d4u17"].includes(CHAMP.cle));
 function champsAutorises(profil) {
   if (profil && profil.role === "staff") return CHAMPIONNATS;
   const cles = profil && Array.isArray(profil.championnats) && profil.championnats.length ? profil.championnats : ["ligue1"];
@@ -422,7 +424,7 @@ function ecranChampionnats(profil) {
   const permis = champsAutorises(profil).map((c) => c.cle);
   const tuiles = CHAMPIONNATS.map((c) => { const autorise = permis.includes(c.cle);
     return el("button", { class: "champ-tuile", type: "button", style: "--c:" + c.couleur + ";position:relative" + (autorise ? "" : ";opacity:.6"), onclick: () => {
-      if (!["ligue1", "ligue2", "f1", "f2"].includes(c.cle)) return afficherMessage(c.nom + " : bientôt disponible.", "info");
+      if (!["ligue1", "ligue2", "ligue3", "d4u17", "f1", "f2"].includes(c.cle)) return afficherMessage(c.nom + " : bientôt disponible.", "info");
       if (!autorise) return afficherMessage("Accès non autorisé à ce championnat. Demande l'autorisation au staff.", "erreur");
       CHAMP = c; BASE = null; ecranAccueil(profil); } }, [
       autorise ? "" : el("span", { text: "🔒", style: "position:absolute;top:6px;right:8px;font-size:16px" }),
@@ -550,22 +552,28 @@ function ecranNouvelle(profil) {
   const brouillon = lire(CLE_BROUILLON, null);
   const reprise = brouillon && brouillon.uid === profil.id ? brouillon : null;
 
-  const selDom = el("select", { id: "dom" }, optionsClubs("Choisis l'équipe 1…", (c) => c.actif));
-  const selExt = el("select", { id: "ext" }, optionsClubs("Choisis l'équipe 2…", (c) => c.actif));
+  const libreEq = equipesLibres();
+  const selDom = libreEq ? el("input", { id: "dom", type: "text", maxlength: "60", list: "clubs-sugg", autocomplete: "off", placeholder: "Écris le nom de l'équipe 1" }) : el("select", { id: "dom" }, optionsClubs("Choisis l'équipe 1…", (c) => c.actif));
+  const selExt = libreEq ? el("input", { id: "ext", type: "text", maxlength: "60", list: "clubs-sugg", autocomplete: "off", placeholder: "Écris le nom de l'équipe 2" }) : el("select", { id: "ext" }, optionsClubs("Choisis l'équipe 2…", (c) => c.actif));
+  const suggestions = el("datalist", { id: "clubs-sugg" }, libreEq ? CLUBS_CH().map((c) => el("option", { value: c.nom })) : []);
+  const nomEq0 = (x) => (libreEq ? String(x).trim() : nomClub(Number(x)));
+  const nomEq = (x, f) => (libreEq ? (x === "dom" ? f.dom : f.ext).trim() : nomClub(Number(x)));
   if (reprise) { selDom.value = reprise.dom || ""; selExt.value = reprise.ext || ""; }
-  else if (profil.club_id && profil.fonction === "Coach de club") selDom.value = String(profil.club_id);
+  else if (!libreEq && profil.club_id && profil.fonction === "Coach de club") selDom.value = String(profil.club_id);
   const zoneJoueurs = el("div", { id: "joueurs" });
   const boutonAjout = el("button", { class: "btn btn-secondaire", type: "button", text: "+ Ajouter un joueur" });
   const boutonEnvoi = el("button", { class: "btn", type: "submit", text: "Valider mon observation" });
 
-  function clubsDuMatch() {
-    return [selDom.value, selExt.value].filter(Boolean);
+  function equipesDuMatch() {
+    if (libreEq) return [["dom", selDom.value.trim()], ["ext", selExt.value.trim()]].filter((x) => x[1]);
+    return [selDom.value, selExt.value].filter(Boolean).map((id) => [id, nomClub(Number(id))]);
   }
   function majSelecteursClub() {
     for (const s of zoneJoueurs.querySelectorAll("select.club-joueur")) {
       const actuel = s.value;
-      s.replaceChildren(...[el("option", { value: "", text: "Équipe du joueur…" })].concat(clubsDuMatch().map((id) => el("option", { value: id, text: nomClub(Number(id)) }))));
-      s.value = clubsDuMatch().includes(actuel) ? actuel : "";
+      const liste = equipesDuMatch();
+      s.replaceChildren(...[el("option", { value: "", text: "Équipe du joueur…" })].concat(liste.map((x) => el("option", { value: x[0], text: x[1] }))));
+      s.value = liste.some((x) => x[0] === actuel) ? actuel : "";
     }
   }
   function sauverBrouillon() { ecrire(CLE_BROUILLON, { uid: profil.id, ...lireFormulaire(true) }); }
@@ -575,7 +583,7 @@ function ecranNouvelle(profil) {
     const titre = el("h3", { text: "Joueur" });
     const retirer = el("button", { class: "btn-suppr", type: "button", text: "Retirer", onclick: () => { bloc.remove(); renumeroter(); sauverBrouillon(); } });
     const selClub = el("select", { class: "club-joueur", "aria-label": "Équipe du joueur" });
-    const num = el("input", { class: "num-joueur", type: "number", min: "1", max: "99", inputmode: "numeric", placeholder: CHAMP && CHAMP.cle === "f2" ? "N° (facultatif)" : "N°", "aria-label": "Numéro de maillot", value: init.numero || "" });
+    const num = el("input", { class: "num-joueur", type: "number", min: "1", max: "99", inputmode: "numeric", placeholder: joueursLibres() ? "N° (facultatif)" : "N°", "aria-label": "Numéro de maillot", value: init.numero || "" });
     const motifs = el("div", { class: "motifs" }, MOTIFS.map(([k, t]) => {
       const c = el("input", { type: "checkbox", class: "motif", value: k });
       if (init.motifs && init.motifs.includes(k)) c.checked = true;
@@ -588,10 +596,11 @@ function ecranNouvelle(profil) {
     const poste = el("select", { class: "poste-joueur", "aria-label": "Poste du joueur" }, [el("option", { value: "", text: "Poste du joueur…" })].concat(POSTES_OBS.map(([v, t]) => el("option", { value: v, text: t }))));
     if (init.poste) poste.value = init.poste;
     const apercu = el("div", { class: "petit apercu-joueur" });
-    const manuel = !!(CHAMP && CHAMP.cle === "f2");
-    const nomS = el("input", { class: "nom-saisi", type: "text", maxlength: "80", placeholder: "Nom de la joueuse", "aria-label": "Nom de la joueuse", value: init.nom || "" });
-    const prenomS = el("input", { class: "prenom-saisi", type: "text", maxlength: "80", placeholder: "Prénom de la joueuse", "aria-label": "Prénom de la joueuse", value: init.prenom || "" });
-    const naissS = el("input", { class: "naiss-saisie", type: "date", "aria-label": "Date de naissance de la joueuse", value: init.naiss || "" });
+    const manuel = joueursLibres();
+    const dj = CHAMP && CHAMP.visuel === "amazone" ? "de la joueuse" : "du joueur";
+    const nomS = el("input", { class: "nom-saisi", type: "text", maxlength: "80", placeholder: "Nom " + dj, "aria-label": "Nom " + dj, value: init.nom || "" });
+    const prenomS = el("input", { class: "prenom-saisi", type: "text", maxlength: "80", placeholder: "Prénom " + dj, "aria-label": "Prénom " + dj, value: init.prenom || "" });
+    const naissS = el("input", { class: "naiss-saisie", type: "date", "aria-label": "Date de naissance " + dj, value: init.naiss || "" });
     let jeton = 0;
     async function majApercu() {
       const n = Number(num.value), c = Number(selClub.value);
@@ -608,7 +617,7 @@ function ecranNouvelle(profil) {
     bloc.append(el("div", { class: "ligne-haut" }, [titre, retirer]),
       el("div", { class: "ligne-2" }, [el("div", {}, [el("label", { text: "Équipe" }), selClub]), el("div", {}, [el("label", { text: "Numéro du maillot" }), num])]),
       apercu,
-      ...(manuel ? [el("label", { text: "Nom de la joueuse" }), nomS, el("label", { text: "Prénom de la joueuse" }), prenomS, el("label", { text: "Date de naissance (si tu la connais)" }), naissS] : []),
+      ...(manuel ? [el("label", { text: "Nom " + dj }), nomS, el("label", { text: "Prénom " + dj }), prenomS, el("label", { text: "Date de naissance (si tu la connais)" }), naissS] : []),
       el("label", { text: "Poste du joueur" }), poste,
       el("label", { class: "ligne-case" }, [etr, "Joueur étranger"]),
       el("label", { text: "Pourquoi ce joueur ?" }), motifs, just);
@@ -631,13 +640,13 @@ function ecranNouvelle(profil) {
       }))
     };
   }
-  selDom.addEventListener("change", majSelecteursClub);
-  selExt.addEventListener("change", majSelecteursClub);
+  selDom.addEventListener("change", majSelecteursClub); selDom.addEventListener("input", majSelecteursClub);
+  selExt.addEventListener("change", majSelecteursClub); selExt.addEventListener("input", majSelecteursClub);
   boutonAjout.addEventListener("click", () => { ajouterBloc(); sauverBrouillon(); });
 
   const form = el("form", { novalidate: "" }, [
     el("label", { for: "dom", text: "Équipe 1 (à domicile)" }), selDom,
-    el("label", { for: "ext", text: "Équipe 2 (à l'extérieur)" }), selExt,
+    el("label", { for: "ext", text: "Équipe 2 (à l'extérieur)" }), selExt, suggestions,
     el("h2", { text: "Joueurs déterminants (de 0 à 5)" }),
     el("div", { class: "avertissement" }, [
       el("div", {}, [el("strong", { text: "⚠️ CONSEIL IMPORTANT :" })]),
@@ -660,27 +669,37 @@ function ecranNouvelle(profil) {
     ev.preventDefault();
     const f = lireFormulaire();
     if (!f.dom || !f.ext) return afficherMessage("Choisis les deux équipes du match.", "erreur");
-    if (f.dom === f.ext) return afficherMessage("Les deux équipes doivent être différentes.", "erreur");
+    if (f.dom.trim().toLowerCase() === f.ext.trim().toLowerCase()) return afficherMessage("Les deux équipes doivent être différentes.", "erreur");
     const vus = new Set();
     for (let i = 0; i < f.joueurs.length; i++) {
       const j = f.joueurs[i];
       if (!j.club) return afficherMessage("Joueur " + (i + 1) + " : choisis son équipe.", "erreur");
       const n = Number(j.numero);
-      const sansNum = CHAMP && CHAMP.cle === "f2" && !String(j.numero).trim();
+      const sansNum = joueursLibres() && !String(j.numero).trim();
       if (!sansNum && (!Number.isInteger(n) || n < 1 || n > 99)) return afficherMessage("Joueur " + (i + 1) + " : entre un numéro de maillot entre 1 et 99.", "erreur");
-      if (CHAMP && CHAMP.cle === "f2" && (!j.nom.trim() || !j.prenom.trim())) return afficherMessage("Joueuse " + (i + 1) + " : écris son nom et son prénom.", "erreur");
+      if (joueursLibres() && (!j.nom.trim() || !j.prenom.trim())) return afficherMessage((CHAMP.visuel === "amazone" ? "Joueuse " : "Joueur ") + (i + 1) + " : écris son nom et son prénom.", "erreur");
       if (!j.poste) return afficherMessage("Joueur " + (i + 1) + " : choisis son poste.", "erreur");
       if (!j.motifs.length) return afficherMessage("Joueur " + (i + 1) + " : coche au moins une raison.", "erreur");
       const cle = j.club + "-" + (n || (j.nom + "|" + j.prenom).trim().toLowerCase());
-      if (vus.has(cle)) return afficherMessage("Ce joueur (" + (n ? "n°" + n : (j.nom + " " + j.prenom).trim()) + ") de " + nomClub(Number(j.club)) + " est indiqué deux fois.", "erreur");
+      if (vus.has(cle)) return afficherMessage("Ce joueur (" + (n ? "n°" + n : (j.nom + " " + j.prenom).trim()) + ") de " + nomEq(j.club, f) + " est indiqué deux fois.", "erreur");
       vus.add(cle);
     }
     await chargerModeFenetre();
     if (profil.role !== "staff" && !fenetreObs()) return afficherMessage(messageErreur(new Error("Observations fermées")), "erreur");
-    if (!confirm((f.joueurs.length ? "Valider " + f.joueurs.length + " joueur(s)" : "Valider ce match SANS aucun joueur désigné (0 joueur)") + " pour " + nomClub(Number(f.dom)) + " – " + nomClub(Number(f.ext)) + " ?\n\nAprès validation, tu ne pourras plus modifier ni supprimer ces désignations.")) return;
+    if (!confirm((f.joueurs.length ? "Valider " + f.joueurs.length + " joueur(s)" : "Valider ce match SANS aucun joueur désigné (0 joueur)") + " pour " + nomEq0(f.dom) + " – " + nomEq0(f.ext) + " ?\n\nAprès validation, tu ne pourras plus modifier ni supprimer ces désignations.")) return;
     boutonEnvoi.disabled = true;
     try {
-      const dom = Number(f.dom), ext = Number(f.ext);
+      let dom, ext;
+      if (libreEq) {
+        const r1 = await sb.rpc("creer_club_saisi", { p_nom: f.dom, p_competition: CHAMP.competition });
+        if (r1.error) throw r1.error;
+        const r2 = await sb.rpc("creer_club_saisi", { p_nom: f.ext, p_competition: CHAMP.competition });
+        if (r2.error) throw r2.error;
+        dom = r1.data; ext = r2.data;
+        if (dom === ext) throw Object.assign(new Error("Les deux équipes doivent être différentes."), { clair: true });
+        await chargerClubs();
+      } else { dom = Number(f.dom); ext = Number(f.ext); }
+      const clubDe = (j) => (libreEq ? (j.club === "dom" ? dom : ext) : Number(j.club));
       let { data: trouves, error: e1 } = await sb.from("matchs").select("id").eq("club_domicile_id", dom).eq("club_exterieur_id", ext);
       if (e1) throw e1;
       let match = (trouves || [])[0];
@@ -706,7 +725,7 @@ function ecranNouvelle(profil) {
       }
       if ((deja || []).length + f.joueurs.length > MAX_JOUEURS)
         throw new Error("Maximum 5 joueurs par match : tu en as déjà " + (deja || []).length + " pour ce match.");
-      const lignes = f.joueurs.map((j) => ({ match_id: match.id, observateur_id: profil.id, club_id: Number(j.club), numero: Number(j.numero), etranger: !!j.etranger, poste: j.poste, motifs: j.motifs, justification: j.justification || null, ...(CHAMP && CHAMP.cle === "f2" ? { nom_saisi: j.nom.trim(), prenom_saisi: j.prenom.trim(), naissance_saisie: j.naiss || null } : {}) }));
+      const lignes = f.joueurs.map((j) => ({ match_id: match.id, observateur_id: profil.id, club_id: clubDe(j), numero: Number(j.numero), etranger: !!j.etranger, poste: j.poste, motifs: j.motifs, justification: j.justification || null, ...(joueursLibres() ? { nom_saisi: j.nom.trim(), prenom_saisi: j.prenom.trim(), naissance_saisie: j.naiss || null } : {}) }));
       const { error } = await sb.from("identifications").insert(lignes);
       if (error) throw error;
       effacer(CLE_BROUILLON);
