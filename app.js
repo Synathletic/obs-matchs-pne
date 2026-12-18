@@ -575,7 +575,7 @@ function ecranNouvelle(profil) {
     const titre = el("h3", { text: "Joueur" });
     const retirer = el("button", { class: "btn-suppr", type: "button", text: "Retirer", onclick: () => { bloc.remove(); renumeroter(); sauverBrouillon(); } });
     const selClub = el("select", { class: "club-joueur", "aria-label": "Équipe du joueur" });
-    const num = el("input", { class: "num-joueur", type: "number", min: "1", max: "99", inputmode: "numeric", placeholder: "N°", "aria-label": "Numéro de maillot", value: init.numero || "" });
+    const num = el("input", { class: "num-joueur", type: "number", min: "1", max: "99", inputmode: "numeric", placeholder: CHAMP && CHAMP.cle === "f2" ? "N° (facultatif)" : "N°", "aria-label": "Numéro de maillot", value: init.numero || "" });
     const motifs = el("div", { class: "motifs" }, MOTIFS.map(([k, t]) => {
       const c = el("input", { type: "checkbox", class: "motif", value: k });
       if (init.motifs && init.motifs.includes(k)) c.checked = true;
@@ -666,12 +666,13 @@ function ecranNouvelle(profil) {
       const j = f.joueurs[i];
       if (!j.club) return afficherMessage("Joueur " + (i + 1) + " : choisis son équipe.", "erreur");
       const n = Number(j.numero);
-      if (!Number.isInteger(n) || n < 1 || n > 99) return afficherMessage("Joueur " + (i + 1) + " : entre un numéro de maillot entre 1 et 99.", "erreur");
+      const sansNum = CHAMP && CHAMP.cle === "f2" && !String(j.numero).trim();
+      if (!sansNum && (!Number.isInteger(n) || n < 1 || n > 99)) return afficherMessage("Joueur " + (i + 1) + " : entre un numéro de maillot entre 1 et 99.", "erreur");
       if (CHAMP && CHAMP.cle === "f2" && (!j.nom.trim() || !j.prenom.trim())) return afficherMessage("Joueuse " + (i + 1) + " : écris son nom et son prénom.", "erreur");
       if (!j.poste) return afficherMessage("Joueur " + (i + 1) + " : choisis son poste.", "erreur");
       if (!j.motifs.length) return afficherMessage("Joueur " + (i + 1) + " : coche au moins une raison.", "erreur");
-      const cle = j.club + "-" + n;
-      if (vus.has(cle)) return afficherMessage("Le joueur n°" + n + " de " + nomClub(Number(j.club)) + " est indiqué deux fois.", "erreur");
+      const cle = j.club + "-" + (n || (j.nom + "|" + j.prenom).trim().toLowerCase());
+      if (vus.has(cle)) return afficherMessage("Ce joueur (" + (n ? "n°" + n : (j.nom + " " + j.prenom).trim()) + ") de " + nomClub(Number(j.club)) + " est indiqué deux fois.", "erreur");
       vus.add(cle);
     }
     await chargerModeFenetre();
@@ -744,7 +745,7 @@ async function ecranMesObservations(profil) {
       const bloc = el("div", { class: "obs-ligne" }, [el("strong", { text: libelleMatch(m) })]);
       for (const l of g) {
         bloc.append(el("div", { class: "ligne-haut" }, [
-          el("div", {}, [el("span", { class: "numero", text: String(l.numero) }), (l.nom_saisi ? l.nom_saisi + " " + (l.prenom_saisi || "") + " · " : "") + nomClub(l.club_id) + (l.poste ? " · " + (POSTE_LIB[l.poste] || l.poste) : "") + (l.etranger ? " · étranger" : ""), el("br"),
+          el("div", {}, [el("span", { class: "numero", text: l.numero ? String(l.numero) : "–" }), (l.nom_saisi ? l.nom_saisi + " " + (l.prenom_saisi || "") + " · " : "") + nomClub(l.club_id) + (l.poste ? " · " + (POSTE_LIB[l.poste] || l.poste) : "") + (l.etranger ? " · étranger" : ""), el("br"),
             ...l.motifs.map((k) => el("span", { class: "puce", text: MOTIFS_COURT[k] || k })),
             l.justification ? el("div", { class: "petit", text: l.justification }) : ""])
         ]));
@@ -780,12 +781,14 @@ function posteDe(lignes, ref) {
   return top ? top[0] : (ref && ref.poste) || "";
 }
 function nomJoueur(ref) { return ref ? (ref.nom + " " + (ref.prenom || "")).trim() : ""; }
-function refDe(club, numero) {
-  const r = BASE.refs.find((x) => x.club_id === club && x.numero === numero);
+function normNom(l) { return ((l.nom_saisi || "").trim() + "|" + (l.prenom_saisi || "").trim()).toLowerCase(); }
+function refDe(club, numero, nk) {
+  const r = numero > 0 ? BASE.refs.find((x) => x.club_id === club && x.numero === numero) : null;
   if (r) return r;
-  const l = BASE.lignes.find((x) => x.club_id === club && x.numero === numero && x.nom_saisi);
+  const meme = (x) => x.club_id === club && x.numero === numero && x.nom_saisi && (numero > 0 || normNom(x) === nk);
+  const l = BASE.lignes.find(meme);
   if (!l) return undefined;
-  const n = BASE.lignes.find((x) => x.club_id === club && x.numero === numero && x.naissance_saisie);
+  const n = BASE.lignes.find((x) => meme(x) && x.naissance_saisie);
   return { club_id: club, numero, nom: l.nom_saisi, prenom: l.prenom_saisi || "", date_naissance: n ? n.naissance_saisie : null, poste: null, nationalite: null, etranger: false, notes: "" };
 }
 
@@ -811,12 +814,13 @@ async function ecranBase(profil) {
       if (limite && l.created_at.slice(0, 10) < limite) continue;
       if (selClub.value && String(l.club_id) !== selClub.value) continue;
       if (selFonction.value && (!l.profiles || l.profiles.fonction !== selFonction.value)) continue;
-      const cle = l.club_id + "-" + l.numero;
-      if (!groupes.has(cle)) groupes.set(cle, { club: l.club_id, numero: l.numero, lignes: [] });
+      const nk = l.numero === 0 ? normNom(l) : "";
+      const cle = l.club_id + "-" + l.numero + (nk ? "-" + nk : "");
+      if (!groupes.has(cle)) groupes.set(cle, { club: l.club_id, numero: l.numero, nk, lignes: [] });
       groupes.get(cle).lignes.push(l);
     }
     let liste = [...groupes.values()].map((g) => ({
-      ...g, ref: refDe(g.club, g.numero), poste: posteDe(g.lignes, refDe(g.club, g.numero)), votes: g.lignes.length,
+      ...g, ref: refDe(g.club, g.numero, g.nk), poste: posteDe(g.lignes, refDe(g.club, g.numero, g.nk)), votes: g.lignes.length,
       obs: new Set(g.lignes.map((x) => x.observateur_id)).size, matchs: new Set(g.lignes.map((x) => x.match_id)).size,
       derniere: g.lignes.reduce((m, x) => (x.created_at.slice(0, 10) > m ? x.created_at.slice(0, 10) : m), "")
     }));
@@ -825,10 +829,10 @@ async function ecranBase(profil) {
     if (naissDe.value || naissA.value) liste = liste.filter((g) => { const d = g.ref && g.ref.date_naissance; return d && (!naissDe.value || d >= naissDe.value) && (!naissA.value || d <= naissA.value); });
     liste.sort((a, b) => b.obs - a.obs || b.votes - a.votes || (b.derniere > a.derniere ? 1 : -1));
     resume.textContent = fem(liste.length + " joueur(s) identifié(s) · " + liste.reduce((s, g) => s + g.votes, 0) + " désignation(s)");
-    zoneListe.replaceChildren(...(liste.length ? liste.map((g) => el("button", { class: "ligne-athlete", type: "button", onclick: () => ecranJoueur(profil, g.club, g.numero) }, [
+    zoneListe.replaceChildren(...(liste.length ? liste.map((g) => el("button", { class: "ligne-athlete", type: "button", onclick: () => ecranJoueur(profil, g.club, g.numero, g.nk) }, [
       el("div", { class: "ligne-haut" }, [
-        el("div", {}, [el("span", { class: "numero", text: String(g.numero) }), el("strong", { text: g.ref ? nomJoueur(g.ref) : "Joueur hors liste" }),
-          el("div", { class: "petit", text: nomClub(g.club) + " · dossard " + g.numero + (g.poste ? " · " + (POSTE_LIB[g.poste] || g.poste) : "") + (g.ref && g.ref.date_naissance ? " · né le " + jfr(g.ref.date_naissance) : "") + (g.ref && g.ref.etranger ? " · étranger" + (g.ref.nationalite ? " (" + g.ref.nationalite + ")" : "") : (!g.ref && g.lignes.some((x) => x.etranger) ? " · étranger" : "")) })]),
+        el("div", {}, [el("span", { class: "numero", text: g.numero ? String(g.numero) : "–" }), el("strong", { text: g.ref ? nomJoueur(g.ref) : "Joueur hors liste" }),
+          el("div", { class: "petit", text: nomClub(g.club) + (g.numero ? " · dossard " + g.numero : " · sans dossard") + (g.poste ? " · " + (POSTE_LIB[g.poste] || g.poste) : "") + (g.ref && g.ref.date_naissance ? " · né le " + jfr(g.ref.date_naissance) : "") + (g.ref && g.ref.etranger ? " · étranger" + (g.ref.nationalite ? " (" + g.ref.nationalite + ")" : "") : (!g.ref && g.lignes.some((x) => x.etranger) ? " · étranger" : "")) })]),
         el("span", { class: "pastille-niv niv-vert", text: g.votes + (g.votes > 1 ? " votes" : " vote") })]),
       el("div", { class: "petit", text: g.obs + " observateur(s) · " + g.matchs + " match(s) · dernier : " + jfr(g.derniere) })
     ])) : [el("p", { class: "vide", text: "Aucun joueur pour ces filtres." })]));
@@ -851,8 +855,8 @@ function exporterCsv() {
   const cell = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
   const entete = ["Date d'enregistrement", "Équipe 1 (domicile)", "Équipe 2 (extérieur)", "Club du joueur", "Dossard", "Nom", "Prénom", "Poste", "Date de naissance", "Étranger", "Nationalité", "Raisons", "Justification", "Observateur", "Fonction"];
   const lignes = BASE.lignes.map((l) => {
-    const r = refDe(l.club_id, l.numero);
-    return [jfr(l.created_at.slice(0, 10)), nomClub(l.matchs.club_domicile_id), nomClub(l.matchs.club_exterieur_id), nomClub(l.club_id), l.numero,
+    const r = refDe(l.club_id, l.numero, l.numero === 0 ? normNom(l) : "");
+    return [jfr(l.created_at.slice(0, 10)), nomClub(l.matchs.club_domicile_id), nomClub(l.matchs.club_exterieur_id), nomClub(l.club_id), l.numero || "",
       r ? r.nom : "", r ? r.prenom || "" : "", l.poste ? (POSTE_LIB[l.poste] || l.poste) : (r && r.poste ? POSTE_LIB[r.poste] || r.poste : ""), r && r.date_naissance ? jfr(r.date_naissance) : "", (r && r.etranger) || l.etranger ? "oui" : "non", r && r.nationalite ? r.nationalite : "", l.motifs.map((k) => MOTIFS_COURT[k] || k).join(" + "), l.justification || "",
       l.profiles ? l.profiles.nom : "", l.profiles ? l.profiles.fonction || "" : ""].map(cell).join(";");
   });
@@ -862,9 +866,9 @@ function exporterCsv() {
   afficherMessage("Export prêt : " + lignes.length + " ligne(s).", "succes");
 }
 
-async function ecranJoueur(profil, club, numero) {
-  const lignes = BASE.lignes.filter((l) => l.club_id === club && l.numero === numero);
-  const ref = refDe(club, numero);
+async function ecranJoueur(profil, club, numero, nk) {
+  const lignes = BASE.lignes.filter((l) => l.club_id === club && l.numero === numero && (numero > 0 || normNom(l) === nk));
+  const ref = refDe(club, numero, nk);
   const champNom = el("input", { id: "ref-nom", type: "text", maxlength: "80", value: ref ? ref.nom : "" });
   const champPrenom = el("input", { id: "ref-prenom", type: "text", maxlength: "80", value: ref ? ref.prenom || "" : "" });
   const champNat = el("input", { id: "ref-nat", type: "text", maxlength: "40", placeholder: "vide si béninois", value: ref && ref.nationalite ? ref.nationalite : "" });
@@ -897,8 +901,8 @@ async function ecranJoueur(profil, club, numero) {
     el("div", { class: "petit", text: (l.profiles ? l.profiles.nom : "Observateur") + (l.profiles && l.profiles.fonction ? " (" + l.profiles.fonction + ")" : "") }),
     el("div", {}, l.motifs.map((k) => el("span", { class: "puce", text: MOTIFS_COURT[k] || k }))),
     l.justification ? el("div", { text: l.justification }) : ""]));
-  racine.replaceChildren(barreTitre("N°" + numero + " · " + nomClub(club), () => ecranBase(profil)),
-    el("section", { class: "carte" }, [el("h2", { text: "Fiche du joueur" }), form]),
+  racine.replaceChildren(barreTitre((numero ? "N°" + numero : (ref ? nomJoueur(ref) : "Joueuse")) + " · " + nomClub(club), () => ecranBase(profil)),
+    el("section", { class: "carte" }, [el("h2", { text: "Fiche du joueur" }), numero === 0 ? el("p", { text: (ref ? nomJoueur(ref) : "") + (ref && ref.date_naissance ? " · née le " + jfr(ref.date_naissance) : "") + " — joueuse saisie à la main, sans dossard : son nom et sa date de naissance viennent des observations." }) : form]),
     el("section", { class: "carte" }, [el("h2", { text: lignes.length + " désignation(s)" })].concat(detail)));
 }
 
