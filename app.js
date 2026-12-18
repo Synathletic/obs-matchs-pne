@@ -126,8 +126,8 @@ const LOGO_OBSSU = "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAkGB
 function signature() {
   return el("div", { class: "signature" }, [el("div", { text: "Concepteurs :" }), el("div", { text: "Alexandre GERBER" }), el("div", { text: "Vincent RAUTUREAU" }),
     el("div", { class: "partenaires" }, [el("div", { class: "partenaires-titre", text: "Partenaires" }),
-      el("div", { class: "partenaires-logos" }, [["logo-ministere.png", "Ministère des Sports et de l’Engagement civique, République du Bénin", "logo-ministere"], ["logo-lfpb.png", "Ligue de Football Professionnelle du Bénin", "logo-lfpb"], ["logo-fbf.png", "Fédération Béninoise de Football", ""], [LOGO_OBSSU, "Office Béninois du Sport Scolaire et Universitaire", "logo-obssu"]].map(([f, alt, c]) =>
-        f ? el("img", { src: f, alt, title: alt, class: "partenaire-logo " + c }) : el("div", { class: "partenaire", text: alt })))])]);
+      el("div", { class: "partenaires-logos" }, [["logo-ministere.png", "Ministère des Sports et de l’Engagement civique, République du Bénin", "logo-ministere"], ["", "", "saut"], ["logo-lfpb.png", "Ligue de Football Professionnelle du Bénin", "logo-lfpb"], ["logo-fbf.png", "Fédération Béninoise de Football", ""], [LOGO_OBSSU, "Office Béninois du Sport Scolaire et Universitaire", "logo-obssu"]].map(([f, alt, c]) =>
+        f ? el("img", { src: f, alt, title: alt, class: "partenaire-logo " + c }) : (c === "saut" ? el("div", { style: "flex-basis:100%;height:0" }) : el("div", { class: "partenaire", text: alt }))))])]);
 }
 
 async function emailDepuisIdentifiant(v) {
