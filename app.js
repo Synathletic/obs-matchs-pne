@@ -222,6 +222,14 @@ async function stampsRubriques() {
     for (const l of data || []) if (cles.includes(l.cle) && l.contenu && String(l.contenu).trim() && l.maj && String(l.maj) > m) m = String(l.maj);
     res[r] = m;
   }
+  try {
+    const rp = await sb.from("programmation").select("publie_le, revele_le").order("publie_le", { ascending: false }).limit(60);
+    for (const p of rp.data || []) {
+      const t1 = String(p.publie_le);
+      for (const r of ["citation", "saviez"]) if (t1 > (res[r] || "")) res[r] = t1;
+      if (new Date(p.revele_le) <= new Date() && String(p.revele_le) > (res.saviez || "")) res.saviez = String(p.revele_le);
+    }
+  } catch (e) { /* sans importance */ }
   return res;
 }
 async function marquerLu(rubrique) {
@@ -286,9 +294,11 @@ async function ecranInfoSimple(profil, o) {
   racine.replaceChildren(barreTitre(o.titre, retour), el("p", { class: "chargement", text: "Chargement…" }));
   try {
     const info = await lireInfo(o.cle);
-    const plein = info.contenu && info.contenu.trim();
-    const cartes = [plein ? o.rendu(info.contenu.trim()) : el("section", { class: "carte" }, [el("p", { class: "vide", text: o.vide })])];
-    if (plein && info.maj) cartes.push(el("p", { class: "petit", text: "Mis à jour le " + jfr(String(info.maj).slice(0, 10)) + "." }));
+    let prog = null;
+    if (o.rubrique === "citation") { const rc = await sb.from("programmation").select("citation, signature").order("publie_le", { ascending: false }).limit(1); if (!rc.error && rc.data && rc.data[0]) prog = rc.data[0]; }
+    const plein = prog || (info.contenu && info.contenu.trim());
+    const cartes = [prog ? carteCitation(prog.citation + "\n\n" + prog.signature) : plein ? o.rendu(info.contenu.trim()) : el("section", { class: "carte" }, [el("p", { class: "vide", text: o.vide })])];
+    if (!prog && plein && info.maj) cartes.push(el("p", { class: "petit", text: "Mis à jour le " + jfr(String(info.maj).slice(0, 10)) + "." }));
     if (profil && profil.role === "staff") cartes.push(editeurInfo(o.cle, { ...info, titre: o.titre }, o.edition, () => ecranInfoSimple(profil, o)));
     racine.replaceChildren(barreTitre(o.titre, retour), ...cartes, signature());
     marquerLu(o.rubrique);
@@ -1098,6 +1108,51 @@ function gestionFiches(fiches, apres) {
   carte.append(el("button", { class: "btn", type: "button", text: "+ Ajouter une fiche", onclick: () => { zone.replaceChildren(formulaire({}, -1)); zone.scrollIntoView(); } }), zone);
   return carte;
 }
+async function sectionsProgrammation(profil) {
+  const rp = await sb.from("programmation").select("semaine, thematique, question, publie_le, revele_le").order("publie_le", { ascending: false });
+  if (rp.error || !rp.data || !rp.data.length) return [];
+  const rr = await sb.from("programmation_reponses").select("semaine, titre");
+  const dispo = new Map((rr.data || []).map((x) => [x.semaine, x.titre]));
+  let ouverts = new Set();
+  if (profil) { const rl = await sb.from("lectures_fiches").select("semaine"); ouverts = new Set((rl.data || []).map((x) => x.semaine)); }
+  return rp.data.map((p) => {
+    const zone = el("div", {});
+    const pastille = (couleur) => el("span", { style: "display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;vertical-align:middle;background:" + couleur });
+    const etat = el("p", {});
+    const majEtat = () => {
+      const estDispo = dispo.has(p.semaine), estOuvert = ouverts.has(p.semaine);
+      const couleur = !estDispo ? "#A4A8AC" : estOuvert ? "#008751" : "#E58A22";
+      const texte = !estDispo ? "Réponse disponible " + dateBenin(p.revele_le) + " (heure du Bénin)" : estOuvert ? "Réponse ouverte, consultable à nouveau" : "Réponse disponible, pas encore ouverte";
+      etat.replaceChildren(pastille(couleur), texte);
+    };
+    majEtat();
+    const bouton = el("button", { class: "btn", type: "button", text: "Voir la réponse", onclick: async () => {
+      bouton.disabled = true;
+      const r = await sb.from("programmation_reponses").select("titre, html").eq("semaine", p.semaine).maybeSingle();
+      if (r.error || !r.data) { bouton.disabled = false; zone.replaceChildren(el("p", { class: "avertissement", text: "La réponse n'est pas encore disponible." })); return; }
+      const cadre = document.createElement("iframe");
+      cadre.setAttribute("sandbox", "allow-same-origin");
+      cadre.setAttribute("title", "Réponse");
+      cadre.style.cssText = "width:100%;border:0;min-height:320px";
+      cadre.onload = () => { try { cadre.style.height = cadre.contentDocument.documentElement.scrollHeight + 20 + "px"; } catch (e) { /* hauteur par défaut */ } };
+      cadre.srcdoc = r.data.html;
+      zone.replaceChildren(cadre);
+      bouton.remove();
+      if (profil && !ouverts.has(p.semaine)) {
+        await sb.from("lectures_fiches").upsert({ semaine: p.semaine }, { onConflict: "user_id,semaine", ignoreDuplicates: true });
+        ouverts.add(p.semaine);
+        majEtat();
+      }
+    } });
+    return el("section", { class: "carte" }, [
+      el("h2", { text: "Le saviez-vous ? — " + p.thematique }),
+      el("p", { text: p.question }),
+      dispo.has(p.semaine) ? el("p", { class: "accroche", text: dispo.get(p.semaine) }) : document.createDocumentFragment(),
+      etat,
+      dispo.has(p.semaine) ? bouton : document.createDocumentFragment(),
+      zone]);
+  });
+}
 async function ecranSaviez(profil) {
   const retour = () => (profil ? ecranAccueil(profil) : ecranAuth());
   racine.replaceChildren(barreTitre("Le saviez-vous ?", retour), el("p", { class: "chargement", text: "Chargement…" }));
@@ -1111,7 +1166,8 @@ async function ecranSaviez(profil) {
     } else carte.append(el("p", { class: "vide", text: "Le contenu de ce mois arrive bientôt." }));
     const intro = el("section", { class: "carte" }, [el("p", { class: "accroche", text: "La curiosité donne envie d'apprendre. La connaissance donne envie de progresser. Le partage permet de grandir ensemble." }),
       el("p", { class: "petit", text: "Touche une question pour lire la réponse. " }, [el("span", { class: "pastille-fiche", text: "Disponible" }), " réponse à lire · ", el("span", { class: "pastille-fiche pastille-or", text: "Nouveauté" }), " publiée récemment."])]);
-    const cartes = [intro, carte];
+    const prog = await sectionsProgrammation(profil);
+    const cartes = [intro, ...prog, carte];
     for (const th of [...new Set(fiches.map((f) => f.theme))]) cartes.push(el("section", { class: "carte" }, [el("h2", { text: th }), ...fiches.filter((f) => f.theme === th).map((f) => ficheSaviez(f))]));
     if (profil && profil.role === "staff") {
       cartes.push(gestionFiches(fiches, () => ecranSaviez(profil)));
