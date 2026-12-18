@@ -149,13 +149,16 @@ const CHAMPIONNATS = [
   { cle: "d4u17", nom: "D4 U17", competition: "D4 U17", couleur: "#111111", visuel: "jaguar" },
   { cle: "f1", nom: "Ligue 1 féminine", competition: "Ligue 1 féminine", couleur: "#E8112D", visuel: "amazone" },
   { cle: "f2", nom: "Ligue 2 féminine", competition: "Ligue 2 féminine", couleur: "#003087", visuel: "amazone" },
-  { cle: "obssu_u15", nom: "Championnat scolaire U15", competition: "OBSSU scolaire U15", couleur: "#008751", visuel: "jaguar", groupe: "obssu" },
-  { cle: "obssu_u16", nom: "Ligue nationale scolaire U16", competition: "OBSSU nationale U16", couleur: "#E8112D", visuel: "jaguar", groupe: "obssu" },
-  { cle: "obssu_univ", nom: "Jeux universitaires", competition: "OBSSU Jeux universitaires", couleur: "#003087", visuel: "jaguar", groupe: "obssu" }
+  { cle: "obssu_u15_g", nom: "Championnat scolaire U15 · Garçons", epreuve: "Championnat scolaire U15", genre: "Garçons", competition: "OBSSU scolaire U15 garçons", couleur: "#008751", visuel: "jaguar", groupe: "obssu" },
+  { cle: "obssu_u15_f", nom: "Championnat scolaire U15 · Filles", epreuve: "Championnat scolaire U15", genre: "Filles", competition: "OBSSU scolaire U15 filles", couleur: "#E8112D", visuel: "amazone", groupe: "obssu" },
+  { cle: "obssu_u16_g", nom: "Ligue nationale scolaire U16 · Garçons", epreuve: "Ligue nationale scolaire U16", genre: "Garçons", competition: "OBSSU nationale U16 garçons", couleur: "#008751", visuel: "jaguar", groupe: "obssu" },
+  { cle: "obssu_u16_f", nom: "Ligue nationale scolaire U16 · Filles", epreuve: "Ligue nationale scolaire U16", genre: "Filles", competition: "OBSSU nationale U16 filles", couleur: "#E8112D", visuel: "amazone", groupe: "obssu" },
+  { cle: "obssu_univ_g", nom: "Jeux universitaires · Garçons", epreuve: "Jeux universitaires", genre: "Garçons", competition: "OBSSU Jeux universitaires garçons", couleur: "#008751", visuel: "jaguar", groupe: "obssu" },
+  { cle: "obssu_univ_f", nom: "Jeux universitaires · Filles", epreuve: "Jeux universitaires", genre: "Filles", competition: "OBSSU Jeux universitaires filles", couleur: "#E8112D", visuel: "amazone", groupe: "obssu" }
 ];
 let CHAMP = null;
-const joueursLibres = () => !!(CHAMP && ["f2", "ligue3", "d4u17", "obssu_u15", "obssu_u16", "obssu_univ"].includes(CHAMP.cle));
-const equipesLibres = () => !!(CHAMP && ["ligue3", "d4u17", "obssu_univ"].includes(CHAMP.cle));
+const joueursLibres = () => !!(CHAMP && CHAMP.cle === "f2" || CHAMP.cle === "ligue3" || CHAMP.cle === "d4u17" || CHAMP.cle.startsWith("obssu_"));
+const equipesLibres = () => !!(CHAMP && CHAMP.cle === "ligue3" || CHAMP.cle === "d4u17" || CHAMP.cle.startsWith("obssu_univ"));
 function champsAutorises(profil) {
   if (profil && profil.role === "staff") return CHAMPIONNATS;
   const cles = profil && Array.isArray(profil.championnats) && profil.championnats.length ? profil.championnats : ["ligue1"];
@@ -445,20 +448,22 @@ function ecranChampionnats(profil) {
 function ecranOBSSU(profil) {
   racine.replaceChildren();
   const permis = champsAutorises(profil).map((c) => c.cle);
-  const boutons = CHAMPIONNATS.filter((c) => c.groupe === "obssu").map((c) => {
-    const autorise = permis.includes(c.cle);
-    return el("button", { class: "btn btn-secondaire", type: "button", style: "margin-top:10px;display:flex;align-items:center;justify-content:center;gap:10px" + (autorise ? "" : ";opacity:.6"), onclick: () => {
-      if (!autorise) return afficherMessage("Accès non autorisé à ce championnat. Demande l'autorisation au staff.", "erreur");
-      CHAMP = c; BASE = null; ecranAccueil(profil); } }, [el("img", { src: LOGO_OBSSU, alt: "", style: "height:32px;width:32px;border-radius:50%" }), (autorise ? "" : "🔒 ") + c.nom]);
-  });
+  const epreuves = [...new Set(CHAMPIONNATS.filter((c) => c.groupe === "obssu").map((c) => c.epreuve))];
+  const blocs = epreuves.map((ep) => el("div", { style: "margin-top:14px" }, [el("h2", { text: ep }), el("div", { class: "champ-grille" },
+    CHAMPIONNATS.filter((c) => c.groupe === "obssu" && c.epreuve === ep).map((c) => {
+      const autorise = permis.includes(c.cle);
+      return el("button", { class: "btn btn-secondaire", type: "button", style: "display:flex;align-items:center;justify-content:center;gap:8px" + (autorise ? "" : ";opacity:.6"), onclick: () => {
+        if (!autorise) return afficherMessage("Accès non autorisé à ce championnat. Demande l'autorisation au staff.", "erreur");
+        CHAMP = c; BASE = null; ecranAccueil(profil); } }, [el("img", { src: LOGO_OBSSU, alt: "", style: "height:28px;width:28px;border-radius:50%" }), (autorise ? "" : "🔒 ") + c.genre]);
+    }))]));
   racine.append(el("section", { class: "carte" }, [
     el("h1", { text: "Championnats OBSSU" }),
-    el("p", { class: "petit", text: "Office Béninois du Sport Scolaire et Universitaire. Choisis la compétition que tu veux observer." })].concat(boutons, [
+    el("p", { class: "petit", text: "Office Béninois du Sport Scolaire et Universitaire. Choisis la compétition, puis Garçons ou Filles." })].concat(blocs, [
     el("button", { class: "btn btn-secondaire", type: "button", style: "margin-top:16px", text: "← Retour aux championnats", onclick: () => ecranChampionnats(profil) })])), signature());
   window.scrollTo(0, 0);
 }
 
-/* ---------- Accueil ---------- */
+/* ---------- Accueil ---------- *//* ---------- Accueil ---------- */
 function ecranAccueil(profil) {
   racine.replaceChildren();
   const estStaff = profil.role === "staff";
@@ -573,8 +578,8 @@ function ecranNouvelle(profil) {
   const reprise = brouillon && brouillon.uid === profil.id ? brouillon : null;
 
   const libreEq = equipesLibres();
-  const selDom = libreEq ? el("input", { id: "dom", type: "text", maxlength: "60", list: "clubs-sugg", autocomplete: "off", placeholder: CHAMP.cle === "obssu_univ" ? "Écris le nom de l'université 1" : "Écris le nom de l'équipe 1" }) : el("select", { id: "dom" }, optionsClubs("Choisis l'équipe 1…", (c) => c.actif));
-  const selExt = libreEq ? el("input", { id: "ext", type: "text", maxlength: "60", list: "clubs-sugg", autocomplete: "off", placeholder: CHAMP.cle === "obssu_univ" ? "Écris le nom de l'université 2" : "Écris le nom de l'équipe 2" }) : el("select", { id: "ext" }, optionsClubs("Choisis l'équipe 2…", (c) => c.actif));
+  const selDom = libreEq ? el("input", { id: "dom", type: "text", maxlength: "60", list: "clubs-sugg", autocomplete: "off", placeholder: CHAMP.cle.startsWith("obssu_univ") ? "Écris le nom de l'université 1" : "Écris le nom de l'équipe 1" }) : el("select", { id: "dom" }, optionsClubs("Choisis l'équipe 1…", (c) => c.actif));
+  const selExt = libreEq ? el("input", { id: "ext", type: "text", maxlength: "60", list: "clubs-sugg", autocomplete: "off", placeholder: CHAMP.cle.startsWith("obssu_univ") ? "Écris le nom de l'université 2" : "Écris le nom de l'équipe 2" }) : el("select", { id: "ext" }, optionsClubs("Choisis l'équipe 2…", (c) => c.actif));
   const suggestions = el("datalist", { id: "clubs-sugg" }, libreEq ? CLUBS_CH().map((c) => el("option", { value: c.nom })) : []);
   const nomEq0 = (x) => (libreEq ? String(x).trim() : nomClub(Number(x)));
   const nomEq = (x, f) => (libreEq ? (x === "dom" ? f.dom : f.ext).trim() : nomClub(Number(x)));
